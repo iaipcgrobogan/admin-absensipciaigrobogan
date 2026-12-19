@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login Admin | PC IAI Grobogan</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --red: #a71930;
+  --red-dark: #781124;
+  --white: #fff;
+  --gray: #f1f2f4;
+  --text: #292d32;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top right, #e7c4ca, transparent 40%),
+    linear-gradient(135deg, #eeeeef, #ffffff 55%, #dedfe2);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  padding: 36px;
+  border-radius: 20px;
+  box-shadow: 0 15px 50px #00000018;
+  border-top: 6px solid var(--red);
+}
+
+.logo {
+  width: 85px;
+  height: 85px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 15px;
+}
+
+h1 {
+  text-align: center;
+  color: var(--red);
+  font-size: 23px;
+  margin: 8px 0;
+}
+
+.subtitle {
+  text-align: center;
+  color: #777;
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 15px 0 7px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 9px;
+  font-size: 14px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px #a7193015;
+}
+
+button {
+  width: 100%;
+  border: none;
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--red);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 24px;
+  font-size: 15px;
+}
+
+button:hover { background: var(--red-dark); }
+button:disabled { opacity: .6; cursor: wait; }
+
+.message {
+  display: none;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.error {
+  display: block;
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.success {
+  display: block;
+  color: #166534;
+  background: #dcfce7;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 25px;
+  font-size: 11px;
+  color: #888;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+  <!-- Ganti URL logo sesuai file di Supabase Storage -->
+  <img
+    class="logo"
+    src="assets/logo-iai.png"
+    alt="Logo PC IAI Grobogan"
+    onerror="this.style.display='none'"
+  >
+
+  <h1>ADMINISTRATOR</h1>
+  <div class="subtitle">
+    SISTEM INFORMASI PC IAI GROBOGAN
+    <br>Polling · Pendaftaran · Absensi
+  </div>
+
+  <form id="loginForm">
+
+    <label>Email Administrator</label>
+    <input
+      type="email"
+      id="email"
+      placeholder="Masukkan email"
+      required
+      autocomplete="username"
+    >
+
+    <label>Password</label>
+    <input
+      type="password"
+      id="password"
+      placeholder="Masukkan password"
+      required
+      autocomplete="current-password"
+    >
+
+    <button type="submit" id="loginButton">
+      MASUK KE DASHBOARD
+    </button>
+
+  </form>
+
+  <div id="message" class="message"></div>
+
+  <div class="footer">
+    © PC IAI Kabupaten Grobogan
+  </div>
+
+</div>
+
+<script>
+const SUPABASE_URL =
+  "https://benuawmjmfojioheel.supabase.co";
+
+const SUPABASE_KEY =
+  "ISI_PUBLISHABLE_KEY_ANDA";
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const form = document.getElementById("loginForm");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+function tampilPesan(teks, tipe) {
+  message.className = "message " + tipe;
+  message.textContent = teks;
+}
+
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  button.disabled = true;
+  button.textContent = "MEMERIKSA AKUN...";
+  message.className = "message";
+
+  try {
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) throw error;
+
+    const { data: adminData, error: adminError } =
+      await supabase.rpc("cek_admin_login");
+
+    if (adminError) {
+      await supabase.auth.signOut();
+      throw adminError;
+    }
+
+    const admin = Array.isArray(adminData)
+      ? adminData[0]
+      : adminData;
+
+    if (!admin || !admin.status_aktif) {
+      await supabase.auth.signOut();
+
+      throw new Error(
+        "Akun tidak terdaftar sebagai administrator aktif."
+      );
+    }
+
+    sessionStorage.setItem(
+      "admin_nama",
+      admin.nama
+    );
+
+    sessionStorage.setItem(
+      "admin_peran",
+      admin.peran
+    );
+
+    tampilPesan(
+      "Login berhasil. Mengalihkan ke dashboard...",
+      "success"
+    );
+
+    window.location.href = "admin.html";
+
+  } catch (error) {
+    tampilPesan(
+      error.message || "Login gagal.",
+      "error"
+    );
+  } finally {
+    button.disabled = false;
+    button.textContent = "MASUK KE DASHBOARD";
+  }
+});
+
+// Jika sudah login dan masih memiliki hak admin,
+// langsung buka dashboard.
+(async function cekSesi() {
+  const { data } = await supabase.auth.getSession();
+
+  if (data.session) {
+    const { data: adminData } =
+      await supabase.rpc("cek_admin_login");
+
+    if (adminData && adminData.length > 0) {
+      window.location.href = "admin.html";
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
