@@ -1,5 +1,5 @@
 // Konfigurasi Supabase: gunakan Publishable key/anon key, bukan service_role.
-const SUPABASE_URL = "https://benuawmjmfojioheel.supabase.co";
+const SUPABASE_URL = "https://benuawmjmfoijioheeil.supabase.co";
 const SUPABASE_KEY = "sb_publishable_IA5IlDh-63orGo4Ws2xDJg_IavfKKUW";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let adminData = null;
