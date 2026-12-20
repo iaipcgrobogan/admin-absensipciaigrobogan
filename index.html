@@ -1,46 +1,290 @@
-<!doctype html>
-<html lang="id"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#991b32"><title>Admin Absensi | PC IAI Grobogan</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head><body>
-<section id="loginPage" class="login-page"><div class="login-card">
-<img src="assets/logo.png" class="login-logo" alt="Logo PC IAI Grobogan">
-<h1>ADMINISTRATOR</h1><p class="login-subtitle">SISTEM INFORMASI PC IAI GROBOGAN<br>Pengelolaan Polling, Pendaftaran dan Absensi</p>
-<form id="loginForm">
-<label for="email">Email Administrator</label><input type="email" id="email" placeholder="Masukkan email" autocomplete="username" required>
-<label for="password">Password</label><input type="password" id="password" placeholder="Masukkan password" autocomplete="current-password" required>
-<button id="loginButton" class="btn-primary">MASUK KE SISTEM</button></form>
-<div id="loginMessage" class="message" role="alert"></div><div class="login-footer">© PC IAI Kabupaten Grobogan</div>
-</div></section>
-<section id="dashboard" class="app-shell" hidden>
-<aside id="sidebar" class="sidebar">
-<div class="brand"><img src="assets/logo.png" alt="Logo"><div><strong>PC IAI GROBOGAN</strong><small>ADMINISTRATOR SYSTEM</small></div></div>
-<div class="nav-caption">MENU UTAMA</div>
-<button class="nav-item active" data-page="dashboard"><span>⌂</span>Dashboard</button>
-<button class="nav-item" data-page="polling"><span>◉</span>Pengaturan Polling</button>
-<button class="nav-item" data-page="pendaftaran"><span>♙</span>Pendaftaran Peserta</button>
-<button class="nav-item" data-page="absensi"><span>☑</span>Pengelolaan Absensi</button>
-<div class="nav-caption">KEUANGAN</div><button class="nav-item" data-page="verifikasi"><span>✓</span>Verifikasi Bendahara</button>
-<div class="nav-caption">SISTEM</div><button class="nav-item" data-page="profil"><span>⚙</span>Profil Admin</button>
-<div class="sidebar-bottom"><button id="logoutButton" class="btn-logout">↪ Keluar dari Sistem</button></div>
-</aside>
-<main class="main-area"><header class="topbar"><div class="topbar-left"><button id="menuToggle" class="menu-toggle">☰</button><strong id="pageTitle">Dashboard Administrator</strong></div>
-<div class="profile"><div id="avatar" class="avatar">A</div><div><strong id="adminName">Administrator</strong><small id="adminRole">ADMIN</small></div></div></header>
-<div class="content">
-<section id="homePage"><div class="welcome"><h1>Selamat Datang, <span id="welcomeName">Admin</span></h1><p>Panel pengelolaan kegiatan PC IAI Kabupaten Grobogan. Kelola polling, pendaftaran, absensi, dan verifikasi dalam satu sistem terintegrasi.</p></div>
-<div class="stats-grid"><article class="stat-card"><span>Total Event</span><strong id="totalEvent">0</strong></article><article class="stat-card"><span>Event Dibuka</span><strong id="eventOpen">0</strong></article><article class="stat-card"><span>Event Ditutup</span><strong id="eventClosed">0</strong></article></div>
-<h2 class="section-title">Menu Pengelolaan</h2><div class="module-grid">
-<article class="module-card"><div class="module-icon">◉</div><h3>Pengaturan Polling</h3><p>Membuat event, mengatur jadwal, dan status polling.</p><button data-open-page="polling">Buka Modul</button></article>
-<article class="module-card"><div class="module-icon">♙</div><h3>Pendaftaran Peserta</h3><p>Mencari anggota dan mengelola pendaftaran event.</p><button data-open-page="pendaftaran">Buka Modul</button></article>
-<article class="module-card"><div class="module-icon">☑</div><h3>Pengelolaan Absensi</h3><p>Mengelola daftar hadir dan rekap peserta.</p><button data-open-page="absensi">Buka Modul</button></article>
-<article class="module-card"><div class="module-icon">✓</div><h3>Verifikasi Bendahara</h3><p>Memeriksa dan memproses verifikasi sesuai kewenangan.</p><button data-open-page="verifikasi">Buka Modul</button></article></div>
-<section class="event-panel"><h2>Event Polling</h2><div id="eventList">Memuat data event...</div></section></section>
-<section id="modulePage" class="module-page" hidden><div class="module-page-head"><div><span class="eyebrow">ADMINISTRATOR</span><h1 id="moduleTitle">Modul</h1></div><button id="backButton" class="btn-outline">← Dashboard</button></div>
-<div class="module-placeholder"><div id="modulePageIcon" class="module-icon large">⚙</div><h2 id="modulePlaceholderTitle">Modul</h2><p id="moduleDescription"></p><p class="note">Modul ini akan dihubungkan ke tabel dan fungsi Supabase pada tahap berikutnya.</p></div></section>
-</div><footer>© PC IAI Kabupaten Grobogan · Administrator System</footer></main></section>
-<script src="js/app.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#991b32">
+  <title>Administrator | PC IAI Grobogan</title>
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- HALAMAN LOGIN -->
+  <section id="loginPage" class="login-page">
+    <div class="login-card">
+      <img src="assets/logo.png" class="login-logo" alt="Logo PC IAI Grobogan">
+      <h1>ADMINISTRATOR</h1>
+      <p class="login-subtitle">
+        SISTEM INFORMASI PC IAI GROBOGAN<br>
+        Pengelolaan Polling, Pendaftaran dan Absensi
+      </p>
+
+      <form id="loginForm">
+        <label for="email">Email Administrator</label>
+        <input type="email" id="email" placeholder="Masukkan email"
+          autocomplete="username" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Masukkan password"
+          autocomplete="current-password" required>
+
+        <button id="loginButton" class="btn-primary" type="submit">
+          MASUK KE SISTEM
+        </button>
+      </form>
+
+      <div id="loginMessage" class="message" role="alert"></div>
+      <div class="login-footer">© PC IAI Kabupaten Grobogan</div>
+    </div>
+  </section>
+
+  <!-- APLIKASI ADMIN -->
+  <section id="dashboard" class="app-shell" hidden>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="Logo PC IAI Grobogan">
+        <div>
+          <strong>PC IAI GROBOGAN</strong>
+          <small>ADMINISTRATOR SYSTEM</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+
+        <div class="nav-caption">UTAMA</div>
+        <button class="nav-item active" data-page="dashboard">
+          <span>⌂</span>Dashboard
+        </button>
+
+        <div class="nav-caption">POLLING</div>
+        <button class="nav-item" data-page="polling">
+          <span>◉</span>Pengaturan Polling
+        </button>
+        <button class="nav-item" data-page="pesertaPolling">
+          <span>☷</span>Daftar Peserta Polling
+        </button>
+
+        <div class="nav-caption">PENDAFTARAN</div>
+        <button class="nav-item" data-page="pendaftaran">
+          <span>♙</span>Pengaturan Pendaftaran
+        </button>
+        <button class="nav-item" data-page="pesertaPendaftar">
+          <span>☷</span>Daftar Peserta Pendaftar
+        </button>
+
+        <div class="nav-caption">VERIFIKASI PENDAFTARAN</div>
+        <button class="nav-item" data-page="verifikasiPendaftaran">
+          <span>✓</span>Verifikasi Bendahara
+        </button>
+
+        <div class="nav-caption">ABSENSI KEGIATAN</div>
+        <button class="nav-item" data-page="absensi">
+          <span>☑</span>Pengelolaan Absensi
+        </button>
+        <button class="nav-item" data-page="pesertaAbsensi">
+          <span>☷</span>Daftar Peserta Absensi
+        </button>
+
+        <div class="nav-caption">VERIFIKASI ABSENSI</div>
+        <button class="nav-item" data-page="verifikasiAbsensi">
+          <span>✓</span>Verifikasi Absensi
+        </button>
+
+        <div class="nav-caption">SISTEM</div>
+        <button class="nav-item" data-page="profil">
+          <span>⚙</span>Profil Admin
+        </button>
+        <button class="nav-item" data-page="manajemenAkun">
+          <span>♙</span>Manajemen Akun
+        </button>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button id="logoutButton" class="btn-logout">
+          ↪ Keluar dari Sistem
+        </button>
+      </div>
+    </aside>
+
+    <!-- AREA UTAMA -->
+    <main class="main-area">
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="menu-toggle" type="button">☰</button>
+          <strong id="pageTitle">Dashboard Administrator</strong>
+        </div>
+
+        <div class="profile">
+          <div id="avatar" class="avatar">A</div>
+          <div>
+            <strong id="adminName">Administrator</strong>
+            <small id="adminRole">ADMIN</small>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+
+        <!-- DASHBOARD UTAMA -->
+        <section id="homePage">
+
+          <div class="welcome">
+            <h1>Selamat Datang, <span id="welcomeName">Admin</span></h1>
+            <p>
+              Pusat administrasi kegiatan PC IAI Kabupaten Grobogan.
+              Kelola polling, pendaftaran peserta, verifikasi pembayaran,
+              absensi kegiatan, dan verifikasi kehadiran dalam satu sistem.
+            </p>
+          </div>
+
+          <!-- RINGKASAN EVENT -->
+          <h2 class="section-title">Ringkasan Event Polling</h2>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span>Total Event</span>
+              <strong id="totalEvent">0</strong>
+            </article>
+
+            <article class="stat-card">
+              <span>Event Dibuka</span>
+              <strong id="eventOpen">0</strong>
+            </article>
+
+            <article class="stat-card">
+              <span>Event Ditutup</span>
+              <strong id="eventClosed">0</strong>
+            </article>
+          </div>
+
+          <!-- REKAP PESERTA -->
+          <h2 class="section-title">Rekapitulasi Peserta Kegiatan</h2>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span>Peserta Polling</span>
+              <strong id="totalPesertaPolling">-</strong>
+              <small>Jumlah respon polling</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Peserta Pendaftar</span>
+              <strong id="totalPesertaPendaftar">-</strong>
+              <small>Jumlah pendaftaran kegiatan</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Peserta Absensi</span>
+              <strong id="totalPesertaAbsensi">-</strong>
+              <small>Jumlah catatan absensi</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Pendaftaran Terverifikasi</span>
+              <strong id="totalPendaftaranTerverifikasi">-</strong>
+              <small>Disetujui bendahara</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Absensi Terverifikasi</span>
+              <strong id="totalAbsensiTerverifikasi">-</strong>
+              <small>Disetujui verifikator</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Menunggu Verifikasi</span>
+              <strong id="totalMenungguVerifikasi">-</strong>
+              <small>Perlu ditindaklanjuti</small>
+            </article>
+          </div>
+
+          <!-- AKTIVITAS TERBARU -->
+          <h2 class="section-title">Aktivitas Sistem</h2>
+
+          <div class="module-grid">
+            <article class="module-card">
+              <div class="module-icon">◉</div>
+              <h3>Aktivitas Polling</h3>
+              <p>Ringkasan kegiatan polling dan partisipasi peserta.</p>
+              <button data-open-page="pesertaPolling">Lihat Peserta</button>
+            </article>
+
+            <article class="module-card">
+              <div class="module-icon">♙</div>
+              <h3>Aktivitas Pendaftaran</h3>
+              <p>Ringkasan peserta yang telah mendaftar kegiatan.</p>
+              <button data-open-page="pesertaPendaftar">Lihat Pendaftar</button>
+            </article>
+
+            <article class="module-card">
+              <div class="module-icon">☑</div>
+              <h3>Aktivitas Absensi</h3>
+              <p>Ringkasan pencatatan kehadiran peserta kegiatan.</p>
+              <button data-open-page="pesertaAbsensi">Lihat Absensi</button>
+            </article>
+
+            <article class="module-card">
+              <div class="module-icon">✓</div>
+              <h3>Perlu Verifikasi</h3>
+              <p>Data pendaftaran dan absensi yang membutuhkan pemeriksaan.</p>
+              <button data-open-page="verifikasiPendaftaran">Periksa Data</button>
+            </article>
+          </div>
+
+          <!-- EVENT POLLING -->
+          <section class="event-panel">
+            <h2>Daftar Event Polling</h2>
+            <div id="eventList">Memuat data event...</div>
+          </section>
+
+        </section>
+
+        <!-- HALAMAN MODUL -->
+        <section id="modulePage" class="module-page" hidden>
+
+          <div class="module-page-head">
+            <div>
+              <span class="eyebrow">ADMINISTRATOR SYSTEM</span>
+              <h1 id="moduleTitle">Modul</h1>
+            </div>
+
+            <button id="backButton" class="btn-outline" type="button">
+              ← Dashboard
+            </button>
+          </div>
+
+          <div class="module-placeholder">
+            <div id="modulePageIcon" class="module-icon large">⚙</div>
+            <h2 id="modulePlaceholderTitle">Modul</h2>
+            <p id="moduleDescription"></p>
+            <p class="note" id="moduleNote">
+              Struktur halaman sudah disiapkan. Fitur dan data akan
+              diintegrasikan secara bertahap.
+            </p>
+          </div>
+
+        </section>
+
+      </div>
+
+      <footer>
+        © PC IAI Kabupaten Grobogan · Administrator System
+      </footer>
+
+    </main>
+  </section>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
