@@ -1027,3 +1027,147 @@ footer {
     justify-content: center;
   }
 }
+
+
+/* =========================================
+   MODUL PENGATURAN POLLING
+========================================= */
+
+.event-form-card {
+  background: #fff;
+  border: 1px solid #e1e5eb;
+  border-radius: 15px;
+  padding: 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 6px 20px rgba(30, 41, 59, .04);
+}
+
+.event-form-card h3,
+.event-list-card h3 {
+  margin: 0 0 7px;
+  color: #182338;
+  font-size: 19px;
+}
+
+.form-description,
+.event-list-heading p {
+  color: #718096;
+  font-size: 13px;
+  margin: 0 0 22px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 13px;
+  border: 1px solid #d7dce5;
+  border-radius: 9px;
+  background: #fff;
+  color: #263244;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: #a51d39;
+  box-shadow: 0 0 0 3px rgba(165, 29, 57, .10);
+}
+
+.form-group input[readonly] {
+  background: #f1f3f6;
+  color: #778195;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.event-list-card {
+  padding: 22px;
+}
+
+.event-list-heading {
+  margin-bottom: 18px;
+}
+
+.event-list-heading p {
+  margin-bottom: 0;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.btn-small {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 11px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn-edit {
+  background: #fff1d8;
+  color: #9a6100;
+}
+
+.btn-delete {
+  background: #fde8e9;
+  color: #b42336;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-badge.open {
+  background: #e4f5eb;
+  color: #167442;
+}
+
+.status-badge.closed {
+  background: #f0f1f4;
+  color: #697386;
+}
+
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .event-form-card,
+  .event-list-card {
+    padding: 16px;
+  }
+}
