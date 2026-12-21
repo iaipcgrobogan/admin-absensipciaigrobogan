@@ -264,6 +264,110 @@
             </button>
           </div>
 
+          
+<!-- HALAMAN PENGATURAN POLLING -->
+<div id="pollingManagement" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Pengaturan Polling</h2>
+      <p>Buat dan kelola event polling PC IAI Kabupaten Grobogan.</p>
+    </div>
+    <button type="button" class="btn-outline"
+      onclick="loadPollingManagement()">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <div class="event-form-card">
+    <h3 id="pollingFormTitle">Buat Event Polling Baru</h3>
+    <p class="form-description">
+      Isi informasi kegiatan dan tentukan status polling.
+    </p>
+
+    <form id="pollingEventForm">
+      <input type="hidden" id="pollingRowId">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="pollingEventCode">Kode Event</label>
+          <input id="pollingEventCode" type="text"
+            placeholder="Dibuat otomatis" readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="pollingEventTitle">Nama Event *</label>
+          <input id="pollingEventTitle" type="text"
+            placeholder="Masukkan nama kegiatan" required>
+        </div>
+
+        <div class="form-group">
+          <label for="pollingEventDate">Tanggal Event *</label>
+          <input id="pollingEventDate" type="date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="pollingEventDeadline">Batas Waktu Polling</label>
+          <input id="pollingEventDeadline" type="datetime-local">
+        </div>
+
+        <div class="form-group">
+          <label for="pollingEventStatus">Status Polling *</label>
+          <select id="pollingEventStatus" required>
+            <option value="DITUTUP">DITUTUP</option>
+            <option value="DIBUKA">DIBUKA</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" id="pollingSaveButton"
+          class="btn-primary">
+          Simpan Event
+        </button>
+
+        <button type="button" id="pollingCancelButton"
+          class="btn-outline" onclick="resetPollingForm()">
+          Bersihkan
+        </button>
+      </div>
+
+      <div id="pollingFormMessage" class="message"></div>
+    </form>
+  </div>
+
+  <div class="data-table-card event-list-card">
+    <div class="event-list-heading">
+      <div>
+        <h3>Daftar Event Polling</h3>
+        <p>Daftar event yang sudah dibuat.</p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Kode Event</th>
+            <th>Nama Event</th>
+            <th>Tanggal</th>
+            <th>Batas Waktu</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="pollingEventTable">
+          <tr>
+            <td colspan="7">Memuat data event...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
           <!-- HALAMAN DAFTAR PESERTA POLLING -->
 <div id="pesertaPollingPage" class="data-page" hidden>
 
