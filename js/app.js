@@ -340,58 +340,44 @@ async function openDashboard() {
 // ======================================================
 
 function openPage(page) {
-    if (!canAccessPage(page)) {
-    alert("Maaf, akun Anda tidak memiliki akses ke menu ini.");
-    return;
-  }
-  const home = document.getElementById("homePage");
-  const modulePage = document.getElementById("modulePage");
-
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.page === page
-    );
+    button.classList.toggle("active", button.dataset.page === page);
   });
+
+  const home = document.getElementById("homePage");
+  const mod = document.getElementById("modulePage");
+  const placeholder = document.querySelector(".module-placeholder");
+  const pollingPage = document.getElementById("pesertaPollingPage");
 
   if (page === "dashboard") {
     home.hidden = false;
-    modulePage.hidden = true;
-
-    document.getElementById("pageTitle").textContent =
-      "Dashboard Administrator";
-
+    mod.hidden = true;
   } else {
-    const module = modules[page];
-
-    if (!module) return;
+    const m = modules[page];
+    if (!m) return;
 
     home.hidden = true;
-    modulePage.hidden = false;
+    mod.hidden = false;
 
-    document.getElementById("pageTitle").textContent = module.title;
-    document.getElementById("moduleTitle").textContent = module.title;
-    document.getElementById("modulePlaceholderTitle").textContent =
-      module.title;
+    document.getElementById("pageTitle").textContent = m.title;
+    document.getElementById("moduleTitle").textContent = m.title;
+    document.getElementById("modulePlaceholderTitle").textContent = m.title;
+    document.getElementById("modulePageIcon").textContent = m.icon;
+    document.getElementById("moduleDescription").textContent = m.description;
 
-    document.getElementById("modulePageIcon").textContent =
-      module.icon;
+    const isPollingList = page === "pesertaPolling";
 
-    document.getElementById("moduleDescription").textContent =
-      module.description;
+    if (placeholder) placeholder.hidden = isPollingList;
+    if (pollingPage) pollingPage.hidden = !isPollingList;
 
-    document.getElementById("moduleNote").textContent =
-      "Kerangka halaman sudah disiapkan. Fitur, tabel data, filter, pagination, dan hak akses akan dikembangkan pada tahap berikutnya.";
+    if (isPollingList) {
+      pollingState.page = 1;
+      loadPollingParticipants();
+    }
   }
 
   document.getElementById("sidebar").classList.remove("show");
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
 }
-
 // ======================================================
 // EVENT SIDEBAR
 // ======================================================
@@ -514,3 +500,235 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 // ======================================================
 
 checkSession();
+
+/* =========================================
+   MODUL DAFTAR PESERTA POLLING
+========================================= */
+
+const pollingState = {
+  page: 1,
+  pageSize: 10,
+  total: 0,
+  totalPages: 0,
+  loading: false
+};
+
+function pollingElement(id) {
+  return document.getElementById(id);
+}
+
+function pollingDateValue(id) {
+  return pollingElement(id).value || null;
+}
+
+function pollingCellValue(value) {
+  if (value === null || value === undefined || value === "") return "-";
+
+  if (typeof value === "object") {
+    return escapeHTML(JSON.stringify(value));
+  }
+
+  return escapeHTML(String(value));
+}
+
+function pollingColumnLabel(key) {
+  const labels = {
+    id: "ID",
+    id_event: "ID Event",
+    judul_event: "Nama Event",
+    nama_event: "Nama Event",
+    nama: "Nama Peserta",
+    nik: "NIK",
+    kta: "Nomor KTA",
+    no_kta: "Nomor KTA",
+    instansi: "Instansi",
+    tanggal: "Tanggal",
+    tanggal_daftar: "Tanggal Daftar",
+    created_at: "Waktu Pendaftaran",
+    status: "Status",
+    status_polling: "Status Polling",
+    pilihan: "Pilihan",
+    kehadiran: "Kehadiran"
+  };
+
+  return labels[key] || key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function renderPollingTable(rows) {
+  const head = pollingElement("pollingTableHead");
+  const body = pollingElement("pollingTableBody");
+
+  if (!rows || !rows.length) {
+    head.innerHTML = "";
+    body.innerHTML = `
+      <tr>
+        <td colspan="10" style="text-align:center;padding:30px">
+          Belum ada data peserta polling.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  // Kolom dibuat berdasarkan field yang benar-benar dikembalikan RPC.
+  const columns = Object.keys(rows[0]);
+
+  head.innerHTML = `
+    <tr>
+      <th>No.</th>
+      ${columns.map(key => `<th>${escapeHTML(pollingColumnLabel(key))}</th>`).join("")}
+    </tr>
+  `;
+
+  const startNumber = (pollingState.page - 1) * pollingState.pageSize;
+
+  body.innerHTML = rows.map((row, index) => `
+    <tr>
+      <td>${startNumber + index + 1}</td>
+      ${columns.map(key => `<td>${pollingCellValue(row[key])}</td>`).join("")}
+    </tr>
+  `).join("");
+}
+
+function renderPollingPagination() {
+  const container = pollingElement("pollingPagination");
+
+  container.innerHTML = "";
+
+  const totalPages = pollingState.totalPages;
+  const current = pollingState.page;
+
+  const start = Math.max(1, current - 2);
+  const end = Math.min(totalPages, current + 2);
+
+  for (let page = start; page <= end; page++) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = page;
+
+    if (page === current) {
+      button.classList.add("active");
+    }
+
+    button.addEventListener("click", () => {
+      pollingState.page = page;
+      loadPollingParticipants();
+    });
+
+    container.appendChild(button);
+  }
+
+  pollingElement("pollingPrev").disabled =
+    pollingState.loading || current <= 1;
+
+  pollingElement("pollingNext").disabled =
+    pollingState.loading || current >= totalPages;
+}
+
+async function loadPollingParticipants() {
+  if (pollingState.loading) return;
+
+  pollingState.loading = true;
+
+  const message = pollingElement("pollingTableMessage");
+  const body = pollingElement("pollingTableBody");
+
+  message.className = "table-message";
+  message.textContent = "Memuat data peserta polling...";
+  body.innerHTML = "";
+
+  renderPollingPagination();
+
+  try {
+    const search = pollingElement("pollingSearch").value.trim();
+
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_peserta_polling",
+      {
+        p_event_id: null,
+        p_search: search || null,
+        p_tanggal_mulai: pollingDateValue("pollingDateStart"),
+        p_tanggal_selesai: pollingDateValue("pollingDateEnd"),
+        p_page: pollingState.page,
+        p_page_size: pollingState.pageSize
+      }
+    );
+
+    if (error) throw error;
+
+    const result = firstRow(data) || {};
+
+    // RPC mengembalikan objek berisi data, page, total, page_size,
+    // dan total_pages sesuai hasil pengujian sebelumnya.
+    const rows = Array.isArray(result.data) ? result.data : [];
+
+    pollingState.total = Number(result.total || 0);
+    pollingState.page = Number(result.page || pollingState.page);
+    pollingState.totalPages = Number(result.total_pages || 0);
+
+    pollingElement("pollingTotal").textContent =
+      pollingState.total.toLocaleString("id-ID");
+
+    pollingElement("pollingPageInfo").textContent =
+      `${pollingState.totalPages ? pollingState.page : 0} / ${pollingState.totalPages}`;
+
+    pollingElement("pollingShowing").textContent =
+      rows.length.toLocaleString("id-ID");
+
+    message.textContent = rows.length
+      ? ""
+      : "Data peserta polling belum tersedia untuk filter tersebut.";
+
+    renderPollingTable(rows);
+
+  } catch (error) {
+    console.error("Kesalahan loadPollingParticipants:", error);
+
+    message.className = "table-message error";
+    message.textContent = "Gagal memuat peserta polling: " + error.message;
+
+    pollingElement("pollingTotal").textContent = "0";
+    pollingElement("pollingPageInfo").textContent = "0 / 0";
+    pollingElement("pollingShowing").textContent = "0";
+
+    renderPollingTable([]);
+  } finally {
+    pollingState.loading = false;
+    renderPollingPagination();
+  }
+}
+
+/* TOMBOL FILTER DAN PAGINATION */
+
+pollingElement("searchPolling").addEventListener("click", () => {
+  pollingState.page = 1;
+  loadPollingParticipants();
+});
+
+pollingElement("resetPolling").addEventListener("click", () => {
+  pollingElement("pollingSearch").value = "";
+  pollingElement("pollingDateStart").value = "";
+  pollingElement("pollingDateEnd").value = "";
+
+  pollingState.page = 1;
+  loadPollingParticipants();
+});
+
+pollingElement("refreshPolling").addEventListener("click", () => {
+  loadPollingParticipants();
+});
+
+pollingElement("pollingPrev").addEventListener("click", () => {
+  if (pollingState.page > 1) {
+    pollingState.page--;
+    loadPollingParticipants();
+  }
+});
+
+pollingElement("pollingNext").addEventListener("click", () => {
+  if (pollingState.page < pollingState.totalPages) {
+    pollingState.page++;
+    loadPollingParticipants();
+  }
+});
