@@ -339,6 +339,7 @@ async function openDashboard() {
 // NAVIGASI HALAMAN
 // ======================================================
 
+
 function openPage(page) {
   document.querySelectorAll(".nav-item").forEach(button => {
     button.classList.toggle("active", button.dataset.page === page);
@@ -359,16 +360,27 @@ function openPage(page) {
     home.hidden = true;
     mod.hidden = false;
 
-    document.getElementById("pageTitle").textContent = m.title;
-    document.getElementById("moduleTitle").textContent = m.title;
-    document.getElementById("modulePlaceholderTitle").textContent = m.title;
-    document.getElementById("modulePageIcon").textContent = m.icon;
-    document.getElementById("moduleDescription").textContent = m.description;
+    const pageTitle = document.getElementById("pageTitle");
+    const moduleTitle = document.getElementById("moduleTitle");
+    const modulePlaceholderTitle = document.getElementById("modulePlaceholderTitle");
+    const modulePageIcon = document.getElementById("modulePageIcon");
+    const moduleDescription = document.getElementById("moduleDescription");
+
+    if (pageTitle) pageTitle.textContent = m.title;
+    if (moduleTitle) moduleTitle.textContent = m.title;
+    if (modulePlaceholderTitle) modulePlaceholderTitle.textContent = m.title;
+    if (modulePageIcon) modulePageIcon.textContent = m.icon;
+    if (moduleDescription) moduleDescription.textContent = m.description;
 
     const isPollingList = page === "pesertaPolling";
 
-    if (placeholder) placeholder.hidden = isPollingList;
-    if (pollingPage) pollingPage.hidden = !isPollingList;
+    if (placeholder) {
+      placeholder.hidden = isPollingList;
+    }
+
+    if (pollingPage) {
+      pollingPage.hidden = !isPollingList;
+    }
 
     if (isPollingList) {
       pollingState.page = 1;
@@ -376,8 +388,9 @@ function openPage(page) {
     }
   }
 
-  document.getElementById("sidebar").classList.remove("show");
+  document.getElementById("sidebar")?.classList.remove("show");
 }
+
 // ======================================================
 // EVENT SIDEBAR
 // ======================================================
