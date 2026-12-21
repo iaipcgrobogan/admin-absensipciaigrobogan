@@ -783,3 +783,247 @@ footer {
     padding: 16px;
   }
 }
+
+/* =========================================
+   HALAMAN DATA PESERTA
+========================================= */
+
+.data-page {
+  display: block;
+  margin-top: 24px;
+}
+
+.data-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.data-toolbar h2 {
+  margin: 0 0 6px;
+  color: #252b36;
+  font-size: 21px;
+}
+
+.data-toolbar p {
+  margin: 0;
+  color: #718096;
+  font-size: 13px;
+}
+
+.data-filter-card,
+.data-table-card {
+  background: #fff;
+  border: 1px solid #e0e3e9;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, 0.04);
+  margin-bottom: 20px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr)
+    minmax(150px, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #394150;
+}
+
+.filter-field input {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid #d8dde5;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  color: #303846;
+  background: #fff;
+  outline: none;
+}
+
+.filter-field input:focus {
+  border-color: #991b32;
+  box-shadow: 0 0 0 3px rgba(153, 27, 50, 0.09);
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.filter-actions button {
+  min-height: 43px;
+  white-space: nowrap;
+}
+
+.data-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.data-summary > div {
+  background: #fff;
+  border: 1px solid #e0e3e9;
+  border-left: 4px solid #991b32;
+  border-radius: 12px;
+  padding: 17px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.data-summary span {
+  font-size: 13px;
+  color: #718096;
+}
+
+.data-summary strong {
+  font-size: 25px;
+  color: #991b32;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+  font-size: 13px;
+}
+
+.data-table th {
+  background: #781124;
+  color: #fff;
+  text-align: left;
+  padding: 14px 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 13px;
+  border-bottom: 1px solid #edf0f3;
+  color: #3c4655;
+  vertical-align: middle;
+}
+
+.data-table tbody tr:hover {
+  background: #fff7f8;
+}
+
+.table-message {
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: #f1f2f5;
+  color: #657184;
+  font-size: 13px;
+}
+
+.table-message.error {
+  background: #fff0f0;
+  color: #b42332;
+}
+
+.table-message:empty {
+  display: none;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.pagination-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pagination-numbers button {
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid #dce1e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #4a5565;
+  cursor: pointer;
+}
+
+.pagination-numbers button.active {
+  background: #991b32;
+  border-color: #991b32;
+  color: #fff;
+}
+
+.pagination-container button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-search {
+    grid-column: 1 / -1;
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .data-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filter-grid,
+  .data-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-search,
+  .filter-actions {
+    grid-column: auto;
+  }
+
+  .filter-actions button {
+    flex: 1;
+  }
+
+  .data-filter-card,
+  .data-table-card {
+    padding: 14px;
+  }
+
+  .pagination-container {
+    justify-content: center;
+  }
+}
