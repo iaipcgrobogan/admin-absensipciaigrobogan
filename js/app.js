@@ -628,7 +628,7 @@ async function loadPollingManagement() {
               Edit
             </button>
             <button class="btn-small btn-delete"
-              onclick="deletePollingEvent('${ev.id}')">
+              onclick="deletePollingEvent('${escapeHTML(ev.id_event)}')"
               Hapus
             </button>
           </div>
@@ -638,6 +638,7 @@ async function loadPollingManagement() {
   }).join("");
 }
 
+
 async function savePollingEvent(event) {
   event.preventDefault();
 
@@ -646,143 +647,174 @@ async function savePollingEvent(event) {
   button.textContent = "Menyimpan...";
 
   try {
-    const rowId =
-      document.getElementById("pollingRowId").value;
+    const rowId = document.getElementById("pollingRowId").value;
 
-    const judul =
-      document.getElementById("pollingEventTitle").value.trim();
+    const kodeEvent = document
+      .getElementById("pollingEventCode").value.trim();
 
-    const tanggal =
-      document.getElementById("pollingEventDate").value;
+    const judul = document
+      .getElementById("pollingEventTitle").value.trim();
 
-    const batasInput =
-      document.getElementById("pollingEventDeadline").value;
+    const tanggal = document
+      .getElementById("pollingEventDate").value;
 
-    const status =
-      document.getElementById("pollingEventStatus").value;
+    const batasInput = document
+      .getElementById("pollingEventDeadline").value;
+
+    const status = document
+      .getElementById("pollingEventStatus").value;
 
     if (!judul || !tanggal) {
       throw new Error("Nama event dan tanggal wajib diisi.");
     }
 
-    const payload = {
-      judul,
-      tanggal,
-      status_event: status,
-      batas_waktu: batasInput
-        ? new Date(batasInput).toISOString()
-        : null
-    };
+    const batasWaktu = batasInput
+      ? new Date(batasInput).toISOString()
+      : null;
+
+    let data;
+    let error;
 
     if (rowId) {
-      const { error } = await supabaseClient
-        .from("polling_events")
-        .update(payload)
-        .eq("id", rowId);
+      // UPDATE EVENT MELALUI RPC
+      if (!kodeEvent) {
+        throw new Error("Kode event tidak ditemukan. Silakan klik Edit kembali.");
+      }
+
+      const result = await supabaseClient.rpc(
+        "rpc_edit_event_polling",
+        {
+          p_id_event: kodeEvent,
+          p_judul: judul,
+          p_tanggal: tanggal,
+          p_status_event: status,
+          p_batas_waktu: batasWaktu
+        }
+      );
+
+      data = result.data;
+      error = result.error;
 
       if (error) throw error;
 
       resetPollingForm();
-      showPollingMessage("Event berhasil diperbarui.", true);
+      showPollingMessage(
+        data?.message || "Event berhasil diperbarui.",
+        true
+      );
 
-    
-} else {
-  const kodeEvent = generatePollingCode();
+    } else {
+      // TAMBAH EVENT BARU MELALUI RPC
+      const kodeBaru = generatePollingCode();
 
-  const { data, error } = await supabaseClient.rpc(
-    "rpc_simpan_event_polling",
-    {
-      p_id_event: kodeEvent,
-      p_judul: judul,
-      p_tanggal: tanggal,
-      p_status_event: status,
-      p_batas_waktu: batasInput
-        ? new Date(batasInput).toISOString()
-        : null
+      const result = await supabaseClient.rpc(
+        "rpc_simpan_event_polling",
+        {
+          p_id_event: kodeBaru,
+          p_judul: judul,
+          p_tanggal: tanggal,
+          p_status_event: status,
+          p_batas_waktu: batasWaktu
+        }
+      );
+
+      data = result.data;
+      error = result.error;
+
+      if (error) throw error;
+
+      resetPollingForm();
+      showPollingMessage(
+        data?.message || "Event berhasil dibuat.",
+        true
+      );
     }
-  );
-
-  if (error) throw error;
-
-  resetPollingForm();
-  showPollingMessage(
-    data?.message || "Event berhasil dibuat.",
-    true
-  );
-}
 
     await loadPollingManagement();
     await loadEvents();
 
   } catch (error) {
-    showPollingMessage(error.message || "Gagal menyimpan event.");
+    console.error("Gagal menyimpan event:", error);
+    showPollingMessage(
+      error.message || "Gagal menyimpan event."
+    );
   } finally {
     button.disabled = false;
     button.textContent = "Simpan Event";
   }
 }
 
+
 async function editPollingEvent(id) {
-  const { data, error } = await supabaseClient
-    .from("polling_events")
-    .select("id,id_event,judul,tanggal,status_event,batas_waktu")
-    .eq("id", id)
-    .single();
+  try {
+    const { data, error } = await supabaseClient
+      .from("polling_events")
+      .select("id,id_event,judul,tanggal,status_event,batas_waktu")
+      .eq("id", id)
+      .single();
 
-  if (error) {
+    if (error) throw error;
+
+    document.getElementById("pollingRowId").value =
+      data.id || "";
+
+    document.getElementById("pollingEventCode").value =
+      data.id_event || "";
+
+    document.getElementById("pollingEventTitle").value =
+      data.judul || "";
+
+    document.getElementById("pollingEventDate").value =
+      data.tanggal || "";
+
+    document.getElementById("pollingEventStatus").value =
+      data.status_event || "DITUTUP";
+
+    document.getElementById("pollingEventDeadline").value =
+      data.batas_waktu
+        ? new Date(data.batas_waktu).toISOString().slice(0, 16)
+        : "";
+
+    document.getElementById("pollingFormTitle").textContent =
+      "Edit Event Polling";
+
+    document.getElementById("pollingSaveButton").textContent =
+      "Simpan Perubahan";
+
+    document.getElementById("pollingManagement")
+      .scrollIntoView({ behavior: "smooth" });
+
+    showPollingMessage("");
+
+  } catch (error) {
+    console.error("Gagal mengambil data event:", error);
     alert("Gagal mengambil data event: " + error.message);
-    return;
   }
-
-  document.getElementById("pollingRowId").value = data.id;
-  document.getElementById("pollingEventCode").value =
-    data.id_event || "";
-
-  document.getElementById("pollingEventTitle").value =
-    data.judul || "";
-
-  document.getElementById("pollingEventDate").value =
-    data.tanggal || "";
-
-  document.getElementById("pollingEventStatus").value =
-    data.status_event || "DITUTUP";
-
-  document.getElementById("pollingEventDeadline").value =
-    data.batas_waktu
-      ? new Date(data.batas_waktu).toISOString().slice(0, 16)
-      : "";
-
-  document.getElementById("pollingFormTitle").textContent =
-    "Edit Event Polling";
-
-  document.getElementById("pollingSaveButton").textContent =
-    "Simpan Perubahan";
-
-  document.getElementById("pollingManagement")
-    .scrollIntoView({ behavior: "smooth" });
 }
 
-async function deletePollingEvent(id) {
+async function deletePollingEvent(idEvent) {
   if (!confirm("Yakin ingin menghapus event ini?")) return;
 
-  const { error } = await supabaseClient
-    .from("polling_events")
-    .delete()
-    .eq("id", id);
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_hapus_event_polling",
+      {
+        p_id_event: idEvent
+      }
+    );
 
-  if (error) {
+    if (error) throw error;
+
+    alert(data?.message || "Event berhasil dihapus.");
+
+    await loadPollingManagement();
+    await loadEvents();
+
+  } catch (error) {
+    console.error("Gagal menghapus event:", error);
     alert("Gagal menghapus event: " + error.message);
-    return;
   }
-
-  alert("Event berhasil dihapus.");
-
-  await loadPollingManagement();
-  await loadEvents();
 }
-
-document.getElementById("pollingEventForm")
-  ?.addEventListener("submit", savePollingEvent);
 
 /* =========================================
    MODUL DAFTAR PESERTA POLLING
