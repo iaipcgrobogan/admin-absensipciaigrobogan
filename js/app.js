@@ -514,6 +514,249 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 
 checkSession();
 
+
+// ============================================
+// PENGELOLAAN EVENT POLLING
+// ============================================
+
+function generatePollingCode() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+
+  return "EVT-" +
+    now.getFullYear() +
+    pad(now.getMonth() + 1) +
+    pad(now.getDate()) + "-" +
+    pad(now.getHours()) +
+    pad(now.getMinutes()) +
+    pad(now.getSeconds());
+}
+
+function showPollingMessage(message, success = false) {
+  const el = document.getElementById("pollingFormMessage");
+  if (!el) return;
+
+  el.textContent = message;
+  el.className = success ? "message success" : "message error";
+}
+
+function resetPollingForm() {
+  const form = document.getElementById("pollingEventForm");
+  if (!form) return;
+
+  form.reset();
+
+  document.getElementById("pollingRowId").value = "";
+  document.getElementById("pollingEventCode").value = "";
+  document.getElementById("pollingFormTitle").textContent =
+    "Buat Event Polling Baru";
+
+  document.getElementById("pollingSaveButton").textContent =
+    "Simpan Event";
+
+  showPollingMessage("");
+}
+
+async function loadPollingManagement() {
+  const tbody = document.getElementById("pollingEventTable");
+  if (!tbody) return;
+
+  tbody.innerHTML =
+    '<tr><td colspan="7">Memuat data event...</td></tr>';
+
+  const { data, error } = await supabaseClient
+    .from("polling_events")
+    .select("id,id_event,judul,tanggal,status_event,batas_waktu")
+    .order("tanggal", { ascending: false });
+
+  if (error) {
+    tbody.innerHTML =
+      `<tr><td colspan="7">Gagal memuat: ${escapeHTML(error.message)}</td></tr>`;
+    return;
+  }
+
+  const events = data || [];
+
+  if (!events.length) {
+    tbody.innerHTML =
+      '<tr><td colspan="7" style="text-align:center;padding:30px;">Belum ada event polling. Silakan buat event baru.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = events.map((ev, index) => {
+    const status = ev.status_event || "DITUTUP";
+    const statusClass = status === "DIBUKA" ? "open" : "closed";
+
+    const tanggal = ev.tanggal
+      ? new Date(ev.tanggal + "T00:00:00").toLocaleDateString("id-ID")
+      : "-";
+
+    const batas = ev.batas_waktu
+      ? new Date(ev.batas_waktu).toLocaleString("id-ID")
+      : "-";
+
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHTML(ev.id_event || "-")}</td>
+        <td><strong>${escapeHTML(ev.judul || "-")}</strong></td>
+        <td>${escapeHTML(tanggal)}</td>
+        <td>${escapeHTML(batas)}</td>
+        <td>
+          <span class="status-badge ${statusClass}">
+            ${escapeHTML(status)}
+          </span>
+        </td>
+        <td>
+          <div class="action-buttons">
+            <button class="btn-small btn-edit"
+              onclick="editPollingEvent('${ev.id}')">
+              Edit
+            </button>
+            <button class="btn-small btn-delete"
+              onclick="deletePollingEvent('${ev.id}')">
+              Hapus
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function savePollingEvent(event) {
+  event.preventDefault();
+
+  const button = document.getElementById("pollingSaveButton");
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const rowId =
+      document.getElementById("pollingRowId").value;
+
+    const judul =
+      document.getElementById("pollingEventTitle").value.trim();
+
+    const tanggal =
+      document.getElementById("pollingEventDate").value;
+
+    const batasInput =
+      document.getElementById("pollingEventDeadline").value;
+
+    const status =
+      document.getElementById("pollingEventStatus").value;
+
+    if (!judul || !tanggal) {
+      throw new Error("Nama event dan tanggal wajib diisi.");
+    }
+
+    const payload = {
+      judul,
+      tanggal,
+      status_event: status,
+      batas_waktu: batasInput
+        ? new Date(batasInput).toISOString()
+        : null
+    };
+
+    if (rowId) {
+      const { error } = await supabaseClient
+        .from("polling_events")
+        .update(payload)
+        .eq("id", rowId);
+
+      if (error) throw error;
+
+      resetPollingForm();
+      showPollingMessage("Event berhasil diperbarui.", true);
+
+    } else {
+      payload.id_event = generatePollingCode();
+
+      const { error } = await supabaseClient
+        .from("polling_events")
+        .insert(payload);
+
+      if (error) throw error;
+
+      resetPollingForm();
+      showPollingMessage("Event berhasil dibuat.", true);
+    }
+
+    await loadPollingManagement();
+    await loadEvents();
+
+  } catch (error) {
+    showPollingMessage(error.message || "Gagal menyimpan event.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simpan Event";
+  }
+}
+
+async function editPollingEvent(id) {
+  const { data, error } = await supabaseClient
+    .from("polling_events")
+    .select("id,id_event,judul,tanggal,status_event,batas_waktu")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert("Gagal mengambil data event: " + error.message);
+    return;
+  }
+
+  document.getElementById("pollingRowId").value = data.id;
+  document.getElementById("pollingEventCode").value =
+    data.id_event || "";
+
+  document.getElementById("pollingEventTitle").value =
+    data.judul || "";
+
+  document.getElementById("pollingEventDate").value =
+    data.tanggal || "";
+
+  document.getElementById("pollingEventStatus").value =
+    data.status_event || "DITUTUP";
+
+  document.getElementById("pollingEventDeadline").value =
+    data.batas_waktu
+      ? new Date(data.batas_waktu).toISOString().slice(0, 16)
+      : "";
+
+  document.getElementById("pollingFormTitle").textContent =
+    "Edit Event Polling";
+
+  document.getElementById("pollingSaveButton").textContent =
+    "Simpan Perubahan";
+
+  document.getElementById("pollingManagement")
+    .scrollIntoView({ behavior: "smooth" });
+}
+
+async function deletePollingEvent(id) {
+  if (!confirm("Yakin ingin menghapus event ini?")) return;
+
+  const { error } = await supabaseClient
+    .from("polling_events")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Gagal menghapus event: " + error.message);
+    return;
+  }
+
+  alert("Event berhasil dihapus.");
+
+  await loadPollingManagement();
+  await loadEvents();
+}
+
+document.getElementById("pollingEventForm")
+  ?.addEventListener("submit", savePollingEvent);
+
 /* =========================================
    MODUL DAFTAR PESERTA POLLING
 ========================================= */
