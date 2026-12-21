@@ -628,9 +628,9 @@ async function loadPollingManagement() {
               Edit
             </button>
             <button class="btn-small btn-delete"
-              onclick="deletePollingEvent('${escapeHTML(ev.id_event)}')"
-              Hapus
-            </button>
+  onclick="deletePollingEvent('${escapeHTML(ev.id_event)}')">
+  Hapus
+</button>
           </div>
         </td>
       </tr>
