@@ -264,15 +264,92 @@
             </button>
           </div>
 
-          <div class="module-placeholder">
-            <div id="modulePageIcon" class="module-icon large">⚙</div>
-            <h2 id="modulePlaceholderTitle">Modul</h2>
-            <p id="moduleDescription"></p>
-            <p class="note" id="moduleNote">
-              Struktur halaman sudah disiapkan. Fitur dan data akan
-              diintegrasikan secara bertahap.
-            </p>
-          </div>
+          <!-- HALAMAN DAFTAR PESERTA POLLING -->
+<div id="pesertaPollingPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Daftar Peserta Polling</h2>
+      <p>Data peserta yang tercatat dalam kegiatan polling.</p>
+    </div>
+    <button type="button" class="btn-outline" id="refreshPolling">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <div class="data-filter-card">
+    <div class="filter-grid">
+      <div class="filter-field filter-search">
+        <label for="pollingSearch">Cari Peserta</label>
+        <input
+          type="search"
+          id="pollingSearch"
+          placeholder="Nama / NIK / KTA / Instansi"
+        >
+      </div>
+
+      <div class="filter-field">
+        <label for="pollingDateStart">Tanggal Mulai</label>
+        <input type="date" id="pollingDateStart">
+      </div>
+
+      <div class="filter-field">
+        <label for="pollingDateEnd">Tanggal Selesai</label>
+        <input type="date" id="pollingDateEnd">
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="searchPolling" class="btn-primary">
+          Cari Data
+        </button>
+        <button type="button" id="resetPolling" class="btn-outline">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="data-summary">
+    <div>
+      <span>Total Data</span>
+      <strong id="pollingTotal">0</strong>
+    </div>
+    <div>
+      <span>Halaman</span>
+      <strong id="pollingPageInfo">0 / 0</strong>
+    </div>
+    <div>
+      <span>Data Ditampilkan</span>
+      <strong id="pollingShowing">0</strong>
+    </div>
+  </div>
+
+  <div class="data-table-card">
+    <div id="pollingTableMessage" class="table-message">
+      Silakan muat data peserta.
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table" id="pollingTable">
+        <thead id="pollingTableHead"></thead>
+        <tbody id="pollingTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination-container">
+      <button type="button" id="pollingPrev" class="btn-outline">
+        ← Sebelumnya
+      </button>
+
+      <div id="pollingPagination" class="pagination-numbers"></div>
+
+      <button type="button" id="pollingNext" class="btn-outline">
+        Berikutnya →
+      </button>
+    </div>
+  </div>
+
+</div>
 
         </section>
 
