@@ -685,18 +685,31 @@ async function savePollingEvent(event) {
       resetPollingForm();
       showPollingMessage("Event berhasil diperbarui.", true);
 
-    } else {
-      payload.id_event = generatePollingCode();
+    
+} else {
+  const kodeEvent = generatePollingCode();
 
-      const { error } = await supabaseClient
-        .from("polling_events")
-        .insert(payload);
-
-      if (error) throw error;
-
-      resetPollingForm();
-      showPollingMessage("Event berhasil dibuat.", true);
+  const { data, error } = await supabaseClient.rpc(
+    "rpc_simpan_event_polling",
+    {
+      p_id_event: kodeEvent,
+      p_judul: judul,
+      p_tanggal: tanggal,
+      p_status_event: status,
+      p_batas_waktu: batasInput
+        ? new Date(batasInput).toISOString()
+        : null
     }
+  );
+
+  if (error) throw error;
+
+  resetPollingForm();
+  showPollingMessage(
+    data?.message || "Event berhasil dibuat.",
+    true
+  );
+}
 
     await loadPollingManagement();
     await loadEvents();
