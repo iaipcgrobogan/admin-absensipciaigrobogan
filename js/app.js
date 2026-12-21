@@ -340,56 +340,70 @@ async function openDashboard() {
 // ======================================================
 
 
+
 function openPage(page) {
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle("active", button.dataset.page === page);
+    button.classList.toggle(
+      "active",
+      button.dataset.page === page
+    );
   });
 
   const home = document.getElementById("homePage");
   const mod = document.getElementById("modulePage");
-  const placeholder = document.querySelector(".module-placeholder");
-  const pollingPage = document.getElementById("pesertaPollingPage");
+
+  const pollingPage =
+    document.getElementById("pollingManagement");
+
+  const pesertaPollingPage =
+    document.getElementById("pesertaPollingPage");
 
   if (page === "dashboard") {
     home.hidden = false;
     mod.hidden = true;
-  } else {
-    const m = modules[page];
-    if (!m) return;
 
+    document.getElementById("pageTitle").textContent =
+      "Dashboard Administrator";
+
+  } else {
     home.hidden = true;
     mod.hidden = false;
 
-    const pageTitle = document.getElementById("pageTitle");
-    const moduleTitle = document.getElementById("moduleTitle");
-    const modulePlaceholderTitle = document.getElementById("modulePlaceholderTitle");
-    const modulePageIcon = document.getElementById("modulePageIcon");
-    const moduleDescription = document.getElementById("moduleDescription");
+    // Sembunyikan seluruh halaman modul yang sudah tersedia
+    if (pollingPage) pollingPage.hidden = true;
+    if (pesertaPollingPage) pesertaPollingPage.hidden = true;
 
-    if (pageTitle) pageTitle.textContent = m.title;
-    if (moduleTitle) moduleTitle.textContent = m.title;
-    if (modulePlaceholderTitle) modulePlaceholderTitle.textContent = m.title;
-    if (modulePageIcon) modulePageIcon.textContent = m.icon;
-    if (moduleDescription) moduleDescription.textContent = m.description;
+    const module = modules[page];
 
-    const isPollingList = page === "pesertaPolling";
+    const pageTitles = {
+      polling: "Pengaturan Polling",
+      pesertaPolling: "Daftar Peserta Polling"
+    };
 
-    if (placeholder) {
-      placeholder.hidden = isPollingList;
+    const title = pageTitles[page] ||
+      (module ? module.title : "Modul");
+
+    document.getElementById("pageTitle").textContent = title;
+    document.getElementById("moduleTitle").textContent = title;
+
+    if (page === "polling") {
+      pollingPage.hidden = false;
+      loadPollingManagement();
     }
 
-    if (pollingPage) {
-      pollingPage.hidden = !isPollingList;
-    }
+    if (page === "pesertaPolling") {
+      pesertaPollingPage.hidden = false;
 
-    if (isPollingList) {
-      pollingState.page = 1;
-      loadPollingParticipants();
+      if (typeof loadPesertaPolling === "function") {
+        loadPesertaPolling();
+      }
     }
   }
 
-  document.getElementById("sidebar")?.classList.remove("show");
+  document.getElementById("sidebar")
+    .classList.remove("show");
 }
+
 
 // ======================================================
 // EVENT SIDEBAR
