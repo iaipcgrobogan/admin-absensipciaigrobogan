@@ -13,6 +13,7 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let adminData = null;
+let adminRoles = [];
 
 // ======================================================
 // KONFIGURASI HALAMAN / MODUL
@@ -123,6 +124,110 @@ async function validateAdmin() {
   return admin;
 }
 
+
+// ======================================================
+// MEMUAT HAK AKSES DARI SUPABASE
+// ======================================================
+
+async function loadAdminRoles() {
+  const { data, error } = await supabaseClient.rpc(
+    "cek_hak_akses_admin"
+  );
+
+  if (error) {
+    console.error("Gagal memuat hak akses:", error);
+    throw error;
+  }
+
+  adminRoles = (data || []).filter(role =>
+    role && role.role_code
+  );
+
+  if (adminRoles.length === 0) {
+    throw new Error(
+      "Akun belum memiliki penugasan hak akses aktif."
+    );
+  }
+
+  console.log("Hak akses akun:", adminRoles);
+
+  return adminRoles;
+}
+
+// ======================================================
+// PEMERIKSAAN HAK AKSES HALAMAN
+// ======================================================
+
+function hasRole(...roles) {
+  return adminRoles.some(item =>
+    roles.includes(item.role_code)
+  );
+}
+
+function canAccessPage(page) {
+  if (hasRole("SUPER_ADMIN")) return true;
+
+  const permissions = {
+    dashboard: [
+      "ADMIN",
+      "BENDAHARA",
+      "VERIFIKATOR_ABSENSI",
+      "PIHAK_KETIGA"
+    ],
+
+    polling: ["ADMIN"],
+    pesertaPolling: ["ADMIN"],
+
+    pendaftaran: ["ADMIN"],
+    pesertaPendaftar: ["ADMIN"],
+
+    verifikasiPendaftaran: ["BENDAHARA"],
+
+    absensi: ["ADMIN"],
+    pesertaAbsensi: [
+      "ADMIN",
+      "VERIFIKATOR_ABSENSI",
+      "PIHAK_KETIGA"
+    ],
+
+    verifikasiAbsensi: [
+      "VERIFIKATOR_ABSENSI",
+      "PIHAK_KETIGA"
+    ],
+
+    profil: [
+      "ADMIN",
+      "BENDAHARA",
+      "VERIFIKATOR_ABSENSI",
+      "PIHAK_KETIGA"
+    ],
+
+    manajemenAkun: []
+  };
+
+  return (permissions[page] || []).some(role =>
+    hasRole(role)
+  );
+}
+
+// ======================================================
+// TAMPILKAN MENU SESUAI HAK AKSES
+// ======================================================
+
+function applyRoleMenu() {
+  document.querySelectorAll(".nav-item").forEach(button => {
+    const page = button.dataset.page;
+
+    button.hidden = !canAccessPage(page);
+  });
+
+  document.querySelectorAll("[data-open-page]").forEach(button => {
+    const page = button.dataset.openPage;
+
+    button.hidden = !canAccessPage(page);
+  });
+}
+
 // ======================================================
 // LOGIN
 // ======================================================
@@ -147,8 +252,7 @@ document.getElementById("loginForm").addEventListener("submit", async event => {
     if (error) throw error;
 
     adminData = await validateAdmin();
-
-    openDashboard();
+    await openDashboard();
 
   } catch (error) {
     await supabaseClient.auth.signOut();
@@ -174,7 +278,7 @@ async function checkSession() {
 
   try {
     adminData = await validateAdmin();
-    openDashboard();
+    await openDashboard();
 
   } catch (error) {
     await supabaseClient.auth.signOut();
@@ -195,7 +299,8 @@ function showLogin() {
 // BUKA DASHBOARD
 // ======================================================
 
-function openDashboard() {
+
+async function openDashboard() {
   document.getElementById("loginPage").hidden = true;
   document.getElementById("dashboard").hidden = false;
 
@@ -209,8 +314,25 @@ function openDashboard() {
   document.getElementById("avatar").textContent =
     name.trim().charAt(0).toUpperCase();
 
-  openPage("dashboard");
-  loadEvents();
+  try {
+    await loadAdminRoles();
+    applyRoleMenu();
+    openPage("dashboard");
+    await loadEvents();
+
+  } catch (error) {
+    console.error("Gagal menyiapkan dashboard:", error);
+
+    alert(
+      "Tidak dapat memuat hak akses akun: " +
+      error.message
+    );
+
+    await supabaseClient.auth.signOut();
+    adminData = null;
+    adminRoles = [];
+    showLogin();
+  }
 }
 
 // ======================================================
@@ -218,6 +340,10 @@ function openDashboard() {
 // ======================================================
 
 function openPage(page) {
+    if (!canAccessPage(page)) {
+    alert("Maaf, akun Anda tidak memiliki akses ke menu ini.");
+    return;
+  }
   const home = document.getElementById("homePage");
   const modulePage = document.getElementById("modulePage");
 
