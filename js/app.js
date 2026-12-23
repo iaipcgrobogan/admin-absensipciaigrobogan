@@ -1047,3 +1047,15 @@ pollingElement("pollingNext").addEventListener("click", () => {
     loadPollingParticipants();
   }
 });
+
+// ============================================
+// HUBUNGKAN FORM SIMPAN DAN EDIT EVENT POLLING
+// ============================================
+
+document.addEventListener("DOMContentLoaded", function () {
+  const pollingForm = document.getElementById("pollingEventForm");
+
+  if (pollingForm) {
+    pollingForm.addEventListener("submit", savePollingEvent);
+  }
+});
