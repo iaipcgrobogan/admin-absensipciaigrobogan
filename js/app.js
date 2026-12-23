@@ -358,6 +358,9 @@ function openPage(page) {
   const pesertaPollingPage =
     document.getElementById("pesertaPollingPage");
 
+  const pendaftaranPage =
+  document.getElementById("pendaftaranManagement");
+
   if (page === "dashboard") {
     home.hidden = false;
     mod.hidden = true;
@@ -372,12 +375,14 @@ function openPage(page) {
     // Sembunyikan seluruh halaman modul yang sudah tersedia
     if (pollingPage) pollingPage.hidden = true;
     if (pesertaPollingPage) pesertaPollingPage.hidden = true;
+    if (pendaftaranPage) pendaftaranPage.hidden = true;
 
     const module = modules[page];
 
     const pageTitles = {
       polling: "Pengaturan Polling",
-      pesertaPolling: "Daftar Peserta Polling"
+      pesertaPolling: "Daftar Peserta Polling",
+      pendaftaran: "Pengaturan Pendaftaran"
     };
 
     const title = pageTitles[page] ||
@@ -399,6 +404,10 @@ function openPage(page) {
     pollingState.page = 1;
     loadPollingParticipants();
   }
+      if (page === "pendaftaran") {
+  pendaftaranPage.hidden = false;
+  loadPendaftaranManagement();
+}
 }
   }
 
@@ -1061,3 +1070,410 @@ document.addEventListener("DOMContentLoaded", function () {
     pollingForm.addEventListener("submit", savePollingEvent);
   }
 });
+
+
+// =====================================================
+// MODUL PENGELOLAAN PENDAFTARAN
+// =====================================================
+
+function generatePendaftaranCode() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+
+  return "REG-" +
+    now.getFullYear() +
+    pad(now.getMonth() + 1) +
+    pad(now.getDate()) + "-" +
+    pad(now.getHours()) +
+    pad(now.getMinutes()) +
+    pad(now.getSeconds());
+}
+
+
+function showPendaftaranMessage(message, success = false) {
+  const el = document.getElementById("pendaftaranFormMessage");
+  if (!el) return;
+
+  el.textContent = message;
+  el.className = success
+    ? "message success"
+    : "message error";
+}
+
+
+function resetPendaftaranForm() {
+  const form = document.getElementById("pendaftaranEventForm");
+  if (!form) return;
+
+  form.reset();
+
+  document.getElementById("pendaftaranRowId").value = "";
+  document.getElementById("pendaftaranKode").value = "";
+
+  document.getElementById("pendaftaranBiaya").value = "0";
+
+  document.getElementById("pendaftaranFormTitle").textContent =
+    "Buat Event Pendaftaran Baru";
+
+  document.getElementById("pendaftaranSaveButton").textContent =
+    "Simpan Event";
+
+  showPendaftaranMessage("");
+}
+
+
+// =====================================================
+// MEMUAT DAFTAR EVENT PENDAFTARAN
+// =====================================================
+
+async function loadPendaftaranManagement() {
+  const tbody = document.getElementById("pendaftaranEventTable");
+  if (!tbody) return;
+
+  tbody.innerHTML =
+    '<tr><td colspan="9">Memuat data event...</td></tr>';
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_event_pendaftaran"
+    );
+
+    if (error) throw error;
+
+    const events = data || [];
+
+    if (!events.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" style="text-align:center;padding:30px">
+            Belum ada event pendaftaran.
+            Silakan buat event baru.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = events.map((ev, index) => {
+      const tanggalMulai = ev.tanggal_mulai
+        ? new Date(ev.tanggal_mulai + "T00:00:00")
+            .toLocaleDateString("id-ID")
+        : "-";
+
+      const tanggalSelesai = ev.tanggal_selesai
+        ? new Date(ev.tanggal_selesai + "T00:00:00")
+            .toLocaleDateString("id-ID")
+        : "-";
+
+      const batas = ev.batas_pendaftaran
+        ? new Date(ev.batas_pendaftaran)
+            .toLocaleString("id-ID")
+        : "-";
+
+      const biaya = Number(ev.biaya || 0)
+        .toLocaleString("id-ID");
+
+      const status = ev.status_pendaftaran || "DITUTUP";
+
+      const statusClass = status === "DIBUKA"
+        ? "open"
+        : "closed";
+
+      return `
+        <tr>
+          <td>${index + 1}</td>
+
+          <td>${escapeHTML(ev.kode_event || "-")}</td>
+
+          <td>
+            <strong>${escapeHTML(ev.judul || "-")}</strong>
+          </td>
+
+          <td>
+            ${escapeHTML(tanggalMulai)}
+            <br>
+            s.d. ${escapeHTML(tanggalSelesai)}
+          </td>
+
+          <td>${escapeHTML(batas)}</td>
+
+          <td>Rp ${biaya}</td>
+
+          <td>${Number(ev.jumlah_peserta || 0)}</td>
+
+          <td>
+            <span class="status-badge ${statusClass}">
+              ${escapeHTML(status)}
+            </span>
+          </td>
+
+          <td>
+            <div class="action-buttons">
+
+              <button type="button"
+                class="btn-small btn-edit"
+                onclick="editPendaftaranEvent('${ev.id}')">
+                Edit
+              </button>
+
+              <button type="button"
+                class="btn-small btn-delete"
+                onclick="deletePendaftaranEvent('${ev.id}')">
+                Hapus
+              </button>
+
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Gagal memuat event pendaftaran:", error);
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9">
+          Gagal memuat data: ${escapeHTML(error.message)}
+        </td>
+      </tr>
+    `;
+  }
+}
+
+
+// =====================================================
+// SIMPAN EVENT BARU DAN EDIT EVENT
+// =====================================================
+
+async function savePendaftaranEvent(event) {
+  event.preventDefault();
+
+  const button = document.getElementById(
+    "pendaftaranSaveButton"
+  );
+
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const id = document.getElementById(
+      "pendaftaranRowId"
+    ).value || null;
+
+    const kode = document.getElementById(
+      "pendaftaranKode"
+    ).value.trim() || generatePendaftaranCode();
+
+    const judul = document.getElementById(
+      "pendaftaranJudul"
+    ).value.trim();
+
+    const deskripsi = document.getElementById(
+      "pendaftaranDeskripsi"
+    ).value.trim();
+
+    const tanggalMulai = document.getElementById(
+      "pendaftaranTanggalMulai"
+    ).value;
+
+    const tanggalSelesai = document.getElementById(
+      "pendaftaranTanggalSelesai"
+    ).value;
+
+    const batasInput = document.getElementById(
+      "pendaftaranBatas"
+    ).value;
+
+    const biaya = Number(document.getElementById(
+      "pendaftaranBiaya"
+    ).value || 0);
+
+    const status = document.getElementById(
+      "pendaftaranStatus"
+    ).value;
+
+    if (!judul || !tanggalMulai || !tanggalSelesai) {
+      throw new Error(
+        "Nama event dan tanggal mulai serta selesai wajib diisi."
+      );
+    }
+
+    if (tanggalSelesai < tanggalMulai) {
+      throw new Error(
+        "Tanggal selesai tidak boleh sebelum tanggal mulai."
+      );
+    }
+
+    if (biaya < 0) {
+      throw new Error("Biaya tidak boleh negatif.");
+    }
+
+    const batasWaktu = batasInput
+      ? new Date(batasInput).toISOString()
+      : null;
+
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_simpan_event_pendaftaran",
+      {
+        p_id: id,
+        p_kode_event: kode,
+        p_judul: judul,
+        p_deskripsi: deskripsi,
+        p_tanggal_mulai: tanggalMulai,
+        p_tanggal_selesai: tanggalSelesai,
+        p_batas_pendaftaran: batasWaktu,
+        p_biaya: biaya,
+        p_status: status
+      }
+    );
+
+    if (error) throw error;
+
+    resetPendaftaranForm();
+
+    showPendaftaranMessage(
+      data?.message || "Event berhasil disimpan.",
+      true
+    );
+
+    await loadPendaftaranManagement();
+
+  } catch (error) {
+    console.error("Gagal menyimpan event:", error);
+
+    showPendaftaranMessage(
+      error.message || "Gagal menyimpan event."
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simpan Event";
+  }
+}
+
+
+// =====================================================
+// EDIT EVENT PENDAFTARAN
+// =====================================================
+
+async function editPendaftaranEvent(id) {
+  try {
+    const { data, error } = await supabaseClient
+      .from("pendaftaran_events")
+      .select(`
+        id,
+        kode_event,
+        judul,
+        deskripsi,
+        tanggal_mulai,
+        tanggal_selesai,
+        batas_pendaftaran,
+        biaya,
+        status_pendaftaran
+      `)
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+
+    document.getElementById("pendaftaranRowId").value =
+      data.id || "";
+
+    document.getElementById("pendaftaranKode").value =
+      data.kode_event || "";
+
+    document.getElementById("pendaftaranJudul").value =
+      data.judul || "";
+
+    document.getElementById("pendaftaranDeskripsi").value =
+      data.deskripsi || "";
+
+    document.getElementById("pendaftaranTanggalMulai").value =
+      data.tanggal_mulai || "";
+
+    document.getElementById("pendaftaranTanggalSelesai").value =
+      data.tanggal_selesai || "";
+
+    document.getElementById("pendaftaranBatas").value =
+      data.batas_pendaftaran
+        ? new Date(data.batas_pendaftaran)
+            .toISOString().slice(0, 16)
+        : "";
+
+    document.getElementById("pendaftaranBiaya").value =
+      data.biaya ?? 0;
+
+    document.getElementById("pendaftaranStatus").value =
+      data.status_pendaftaran || "DITUTUP";
+
+    document.getElementById("pendaftaranFormTitle").textContent =
+      "Edit Event Pendaftaran";
+
+    document.getElementById("pendaftaranSaveButton").textContent =
+      "Simpan Perubahan";
+
+    document.getElementById("pendaftaranManagement")
+      .scrollIntoView({ behavior: "smooth" });
+
+    showPendaftaranMessage("");
+
+  } catch (error) {
+    console.error("Gagal mengambil event:", error);
+
+    alert(
+      "Gagal mengambil data event: " + error.message
+    );
+  }
+}
+
+
+// =====================================================
+// HAPUS EVENT PENDAFTARAN
+// =====================================================
+
+async function deletePendaftaranEvent(id) {
+  if (!confirm(
+    "Yakin ingin menghapus event pendaftaran ini?"
+  )) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_hapus_event_pendaftaran",
+      {
+        p_id: id
+      }
+    );
+
+    if (error) throw error;
+
+    alert(
+      data?.message || "Event berhasil dihapus."
+    );
+
+    await loadPendaftaranManagement();
+
+  } catch (error) {
+    console.error("Gagal menghapus event:", error);
+
+    alert(
+      "Gagal menghapus event: " + error.message
+    );
+  }
+}
+
+
+// =====================================================
+// HUBUNGKAN FORM PENDAFTARAN
+// =====================================================
+
+const pendaftaranForm = document.getElementById(
+  "pendaftaranEventForm"
+);
+
+if (pendaftaranForm) {
+  pendaftaranForm.addEventListener(
+    "submit",
+    savePendaftaranEvent
+  );
+}
