@@ -455,6 +455,144 @@
 
 </div>
 
+<!-- ==========================================
+     HALAMAN PENGATURAN PENDAFTARAN
+========================================== -->
+
+<div id="pendaftaranManagement" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Pengaturan Pendaftaran</h2>
+      <p>Membuat dan mengelola event pendaftaran kegiatan PC IAI Grobogan.</p>
+    </div>
+
+    <button type="button" class="btn-outline"
+      onclick="loadPendaftaranManagement()">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <div class="event-form-card">
+
+    <h3 id="pendaftaranFormTitle">Buat Event Pendaftaran Baru</h3>
+    <p class="form-description">
+      Isi informasi kegiatan dan tentukan periode pendaftaran.
+    </p>
+
+    <form id="pendaftaranEventForm">
+
+      <input type="hidden" id="pendaftaranRowId">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="pendaftaranKode">Kode Event</label>
+          <input id="pendaftaranKode" type="text"
+            placeholder="Dibuat otomatis" readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="pendaftaranJudul">Nama Event *</label>
+          <input id="pendaftaranJudul" type="text"
+            placeholder="Masukkan nama kegiatan" required>
+        </div>
+
+        <div class="form-group">
+          <label for="pendaftaranTanggalMulai">Tanggal Mulai *</label>
+          <input id="pendaftaranTanggalMulai" type="date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="pendaftaranTanggalSelesai">Tanggal Selesai *</label>
+          <input id="pendaftaranTanggalSelesai" type="date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="pendaftaranBatas">Batas Pendaftaran</label>
+          <input id="pendaftaranBatas" type="datetime-local">
+        </div>
+
+        <div class="form-group">
+          <label for="pendaftaranBiaya">Biaya Pendaftaran (Rp)</label>
+          <input id="pendaftaranBiaya" type="number"
+            min="0" step="1000" value="0">
+        </div>
+
+        <div class="form-group">
+          <label for="pendaftaranStatus">Status Pendaftaran *</label>
+          <select id="pendaftaranStatus" required>
+            <option value="DITUTUP">DITUTUP</option>
+            <option value="DIBUKA">DIBUKA</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1">
+          <label for="pendaftaranDeskripsi">Deskripsi Kegiatan</label>
+          <textarea id="pendaftaranDeskripsi"
+            rows="3" placeholder="Keterangan kegiatan (opsional)"></textarea>
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button type="submit" id="pendaftaranSaveButton"
+          class="btn-primary">
+          Simpan Event
+        </button>
+
+        <button type="button" class="btn-outline"
+          onclick="resetPendaftaranForm()">
+          Bersihkan
+        </button>
+
+      </div>
+
+      <div id="pendaftaranFormMessage" class="message"></div>
+
+    </form>
+  </div>
+
+  <div class="data-table-card event-list-card">
+
+    <div class="event-list-heading">
+      <div>
+        <h3>Daftar Event Pendaftaran</h3>
+        <p>Seluruh event pendaftaran yang telah dibuat.</p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Kode Event</th>
+            <th>Nama Event</th>
+            <th>Periode</th>
+            <th>Batas Pendaftaran</th>
+            <th>Biaya</th>
+            <th>Peserta</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+
+        <tbody id="pendaftaranEventTable">
+          <tr>
+            <td colspan="9">Memuat data event...</td>
+          </tr>
+        </tbody>
+
+      </table>
+    </div>
+
+  </div>
+
+</div>
+
         </section>
 
       </div>
