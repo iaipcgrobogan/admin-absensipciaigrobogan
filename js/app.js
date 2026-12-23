@@ -392,12 +392,14 @@ function openPage(page) {
     }
 
     if (page === "pesertaPolling") {
-      pesertaPollingPage.hidden = false;
+  pesertaPollingPage.hidden = false;
 
-      if (typeof loadPesertaPolling === "function") {
-        loadPesertaPolling();
-      }
-    }
+  // Muat data peserta polling
+  if (typeof loadPollingParticipants === "function") {
+    pollingState.page = 1;
+    loadPollingParticipants();
+  }
+}
   }
 
   document.getElementById("sidebar")
