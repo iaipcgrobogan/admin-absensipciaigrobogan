@@ -1353,64 +1353,87 @@ async function savePendaftaranEvent(event) {
 // EDIT EVENT PENDAFTARAN
 // =====================================================
 
+
 async function editPendaftaranEvent(id) {
   try {
-    const { data, error } = await supabaseClient
-      .from("pendaftaran_events")
-      .select(`
-        id,
-        kode_event,
-        judul,
-        deskripsi,
-        tanggal_mulai,
-        tanggal_selesai,
-        batas_pendaftaran,
-        biaya,
-        status_pendaftaran
-      `)
-      .eq("id", id)
-      .single();
+    // Ambil detail event melalui RPC admin
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_detail_event_pendaftaran",
+      {
+        p_id: id
+      }
+    );
 
     if (error) throw error;
 
+    // RPC RETURNS TABLE menghasilkan array
+    const event = Array.isArray(data) ? data[0] : data;
+
+    if (!event) {
+      throw new Error("Data event tidak ditemukan.");
+    }
+
+    // Format timestamp menjadi datetime-local
+    // mengikuti waktu lokal perangkat
+    function formatDateTimeLocal(value) {
+      if (!value) return "";
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) return "";
+
+      const pad = number => String(number).padStart(2, "0");
+
+      return (
+        date.getFullYear() + "-" +
+        pad(date.getMonth() + 1) + "-" +
+        pad(date.getDate()) + "T" +
+        pad(date.getHours()) + ":" +
+        pad(date.getMinutes())
+      );
+    }
+
+    // Isi form dengan data event
     document.getElementById("pendaftaranRowId").value =
-      data.id || "";
+      event.id || "";
 
     document.getElementById("pendaftaranKode").value =
-      data.kode_event || "";
+      event.kode_event || "";
 
     document.getElementById("pendaftaranJudul").value =
-      data.judul || "";
+      event.judul || "";
 
     document.getElementById("pendaftaranDeskripsi").value =
-      data.deskripsi || "";
+      event.deskripsi || "";
 
     document.getElementById("pendaftaranTanggalMulai").value =
-      data.tanggal_mulai || "";
+      event.tanggal_mulai || "";
 
     document.getElementById("pendaftaranTanggalSelesai").value =
-      data.tanggal_selesai || "";
+      event.tanggal_selesai || "";
 
     document.getElementById("pendaftaranBatas").value =
-      data.batas_pendaftaran
-        ? new Date(data.batas_pendaftaran)
-            .toISOString().slice(0, 16)
-        : "";
+      formatDateTimeLocal(event.batas_pendaftaran);
 
     document.getElementById("pendaftaranBiaya").value =
-      data.biaya ?? 0;
+      event.biaya ?? 0;
 
     document.getElementById("pendaftaranStatus").value =
-      data.status_pendaftaran || "DITUTUP";
+      event.status_pendaftaran || "DITUTUP";
 
+    // Ubah judul dan tombol form
     document.getElementById("pendaftaranFormTitle").textContent =
       "Edit Event Pendaftaran";
 
     document.getElementById("pendaftaranSaveButton").textContent =
       "Simpan Perubahan";
 
+    // Arahkan tampilan ke form
     document.getElementById("pendaftaranManagement")
-      .scrollIntoView({ behavior: "smooth" });
+      .scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
 
     showPendaftaranMessage("");
 
@@ -1418,11 +1441,11 @@ async function editPendaftaranEvent(id) {
     console.error("Gagal mengambil event:", error);
 
     alert(
-      "Gagal mengambil data event: " + error.message
+      "Gagal mengambil data event: " +
+      (error.message || "Kesalahan tidak diketahui")
     );
   }
 }
-
 
 // =====================================================
 // HAPUS EVENT PENDAFTARAN
