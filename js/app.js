@@ -340,8 +340,8 @@ async function openDashboard() {
 // ======================================================
 
 
-
 function openPage(page) {
+  // Tandai menu aktif
   document.querySelectorAll(".nav-item").forEach(button => {
     button.classList.toggle(
       "active",
@@ -352,15 +352,14 @@ function openPage(page) {
   const home = document.getElementById("homePage");
   const mod = document.getElementById("modulePage");
 
-  const pollingPage =
-    document.getElementById("pollingManagement");
+  // Referensi seluruh halaman modul
+  const pages = {
+    polling: document.getElementById("pollingManagement"),
+    pesertaPolling: document.getElementById("pesertaPollingPage"),
+    pendaftaran: document.getElementById("pendaftaranManagement")
+  };
 
-  const pesertaPollingPage =
-    document.getElementById("pesertaPollingPage");
-
-  const pendaftaranPage =
-  document.getElementById("pendaftaranManagement");
-
+  // Dashboard utama
   if (page === "dashboard") {
     home.hidden = false;
     mod.hidden = true;
@@ -372,49 +371,46 @@ function openPage(page) {
     home.hidden = true;
     mod.hidden = false;
 
-    // Sembunyikan seluruh halaman modul yang sudah tersedia
-    if (pollingPage) pollingPage.hidden = true;
-    if (pesertaPollingPage) pesertaPollingPage.hidden = true;
-    if (pendaftaranPage) pendaftaranPage.hidden = true;
+    // Sembunyikan semua halaman modul terlebih dahulu
+    Object.values(pages).forEach(element => {
+      if (element) element.hidden = true;
+    });
 
+    // Judul halaman
     const module = modules[page];
 
-    const pageTitles = {
-      polling: "Pengaturan Polling",
-      pesertaPolling: "Daftar Peserta Polling",
-      pendaftaran: "Pengaturan Pendaftaran"
-    };
-
-    const title = pageTitles[page] ||
-      (module ? module.title : "Modul");
+    const title = module
+      ? module.title
+      : "Modul";
 
     document.getElementById("pageTitle").textContent = title;
     document.getElementById("moduleTitle").textContent = title;
 
+    // Tampilkan halaman sesuai menu yang dipilih
     if (page === "polling") {
-      pollingPage.hidden = false;
+      pages.polling.hidden = false;
       loadPollingManagement();
     }
 
-    if (page === "pesertaPolling") {
-  pesertaPollingPage.hidden = false;
+    else if (page === "pesertaPolling") {
+      pages.pesertaPolling.hidden = false;
 
-  // Muat data peserta polling
-  if (typeof loadPollingParticipants === "function") {
-    pollingState.page = 1;
-    loadPollingParticipants();
-  }
-      if (page === "pendaftaran") {
-  pendaftaranPage.hidden = false;
-  loadPendaftaranManagement();
-}
-}
+      if (typeof loadPollingParticipants === "function") {
+        pollingState.page = 1;
+        loadPollingParticipants();
+      }
+    }
+
+    else if (page === "pendaftaran") {
+      pages.pendaftaran.hidden = false;
+      loadPendaftaranManagement();
+    }
   }
 
+  // Tutup sidebar pada tampilan mobile
   document.getElementById("sidebar")
     .classList.remove("show");
 }
-
 
 // ======================================================
 // EVENT SIDEBAR
