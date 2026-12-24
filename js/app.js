@@ -2271,3 +2271,429 @@ maElement("maTableBody").addEventListener("click", event => {
     );
   }
 });
+
+
+/* =====================================================
+   VERIFIKASI BENDAHARA
+   TAHAP 1: PENGAMBILAN DATA DARI SUPABASE
+===================================================== */
+
+const verifikasiState = {
+  page: 1,
+  pageSize: 10,
+  total: 0,
+  totalPages: 0,
+  loading: false
+};
+
+/* Elemen halaman verifikasi */
+function vpElement(id) {
+  return document.getElementById(id);
+}
+
+/* Pemanggilan RPC daftar peserta */
+async function vpAmbilData(status = null) {
+
+  const { data, error } = await supabaseClient.rpc(
+    "rpc_daftar_peserta_pendaftaran",
+    {
+      p_event_id: null,
+
+      p_search: null,
+
+      p_tanggal_mulai: null,
+
+      p_tanggal_selesai: null,
+
+      p_status_pembayaran: null,
+
+      p_status_verifikasi: status,
+
+      p_page: 1,
+
+      p_page_size: 1
+    }
+  );
+
+  if (error) throw error;
+
+  const result = Array.isArray(data) ? data[0] : data;
+
+  return result || {
+    data: [],
+    total: 0,
+    page: 1,
+    total_pages: 0
+  };
+}
+
+/* Memformat tanggal */
+function vpFormatTanggal(value) {
+
+  if (!value) return "-";
+
+  const tanggal = new Date(value);
+
+  if (isNaN(tanggal.getTime())) {
+    return escapeHTML(value);
+  }
+
+  return tanggal.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+/* Memformat biaya */
+function vpFormatBiaya(value) {
+
+  if (value === null || value === undefined || value === "") {
+    return "-";
+  }
+
+  return "Rp " + Number(value).toLocaleString("id-ID");
+}
+
+/* Mengambil nilai nama dari variasi nama kolom */
+function vpNilai(row, keys) {
+
+  for (const key of keys) {
+
+    if (
+      row[key] !== undefined &&
+      row[key] !== null &&
+      row[key] !== ""
+    ) {
+      return row[key];
+    }
+
+  }
+
+  return null;
+}
+
+/* Label status */
+function vpLabelStatus(status) {
+
+  const nilai = String(status || "").toUpperCase();
+
+  if (nilai === "DIAJUKAN") {
+    return '<span class="status-badge pending">Menunggu Verifikasi</span>';
+  }
+
+  if (nilai === "TERVERIFIKASI") {
+    return '<span class="status-badge open">Disetujui</span>';
+  }
+
+  if (nilai === "DITOLAK") {
+    return '<span class="status-badge closed">Ditolak</span>';
+  }
+
+  return escapeHTML(status || "-");
+}
+
+/* Menampilkan data tabel */
+function renderVerifikasiPendaftaran(rows) {
+
+  const tbody = vpElement("vpTableBody");
+
+  if (!rows || rows.length === 0) {
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7"
+            style="text-align:center;padding:30px">
+          Tidak ada pendaftaran yang sesuai.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  const nomorAwal =
+    (verifikasiState.page - 1) *
+    verifikasiState.pageSize;
+
+  tbody.innerHTML = rows.map((row, index) => {
+
+    const nama = vpNilai(row, [
+      "nama",
+      "nama_lengkap",
+      "nama_peserta"
+    ]);
+
+    const event = vpNilai(row, [
+      "judul_event",
+      "nama_event",
+      "event",
+      "kode_event"
+    ]);
+
+    const tanggal = vpNilai(row, [
+      "tanggal_daftar",
+      "created_at"
+    ]);
+
+    const biaya = vpNilai(row, [
+      "biaya"
+    ]);
+
+    const status = vpNilai(row, [
+      "status_verifikasi"
+    ]);
+
+    return `
+      <tr>
+        <td>${nomorAwal + index + 1}</td>
+
+        <td>
+          <strong>${escapeHTML(nama || "-")}</strong>
+        </td>
+
+        <td>${escapeHTML(event || "-")}</td>
+
+        <td>${vpFormatTanggal(tanggal)}</td>
+
+        <td>${vpFormatBiaya(biaya)}</td>
+
+        <td>${vpLabelStatus(status)}</td>
+
+        <td>
+          <span style="color:#98a1af">
+            -
+          </span>
+        </td>
+      </tr>
+    `;
+
+  }).join("");
+}
+
+/* Pagination */
+function renderVpPagination() {
+
+  const container = vpElement("vpPagination");
+
+  container.innerHTML = "";
+
+  const current = verifikasiState.page;
+  const total = verifikasiState.totalPages;
+
+  for (
+    let page = Math.max(1, current - 2);
+    page <= Math.min(total, current + 2);
+    page++
+  ) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = page;
+
+    if (page === current) {
+      button.classList.add("active");
+    }
+
+    button.addEventListener("click", () => {
+      verifikasiState.page = page;
+      loadVerifikasiPendaftaran();
+    });
+
+    container.appendChild(button);
+  }
+
+  vpElement("vpPrev").disabled =
+    verifikasiState.loading || current <= 1;
+
+  vpElement("vpNext").disabled =
+    verifikasiState.loading ||
+    current >= total;
+}
+
+/* Fungsi utama */
+async function loadVerifikasiPendaftaran() {
+
+  if (verifikasiState.loading) return;
+
+  verifikasiState.loading = true;
+
+  const message = vpElement("vpMessage");
+  const tbody = vpElement("vpTableBody");
+
+  message.className = "table-message";
+  message.textContent = "Mengambil data pendaftaran dari Supabase...";
+
+  tbody.innerHTML = "";
+
+  renderVpPagination();
+
+  try {
+
+    const keyword =
+      vpElement("vpSearch").value.trim() || null;
+
+    const status =
+      vpElement("vpStatus").value || null;
+
+    /* Ambil daftar sesuai filter dan halaman */
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_peserta_pendaftaran",
+      {
+        p_event_id: null,
+
+        p_search: keyword,
+
+        p_tanggal_mulai: null,
+
+        p_tanggal_selesai: null,
+
+        p_status_pembayaran: null,
+
+        p_status_verifikasi: status,
+
+        p_page: verifikasiState.page,
+
+        p_page_size: verifikasiState.pageSize
+      }
+    );
+
+    if (error) throw error;
+
+    const result = Array.isArray(data) ? data[0] : data;
+
+    const rows = Array.isArray(result?.data)
+      ? result.data
+      : [];
+
+    verifikasiState.total =
+      Number(result?.total || 0);
+
+    verifikasiState.page =
+      Number(result?.page || 1);
+
+    verifikasiState.totalPages =
+      Number(result?.total_pages || 0);
+
+    /* Hitung ringkasan seluruh status */
+    const [semua, menunggu, disetujui] =
+      await Promise.all([
+
+        vpAmbilData(null),
+
+        vpAmbilData("DIAJUKAN"),
+
+        vpAmbilData("TERVERIFIKASI")
+
+      ]);
+
+    vpElement("vpTotal").textContent =
+      Number(semua.total || 0).toLocaleString("id-ID");
+
+    vpElement("vpMenunggu").textContent =
+      Number(menunggu.total || 0).toLocaleString("id-ID");
+
+    vpElement("vpDisetujui").textContent =
+      Number(disetujui.total || 0).toLocaleString("id-ID");
+
+    /* Tampilkan tabel */
+    renderVerifikasiPendaftaran(rows);
+
+    message.textContent = rows.length
+      ? ""
+      : "Belum ada pendaftaran untuk filter tersebut.";
+
+    vpElement("vpPrev").disabled =
+      verifikasiState.page <= 1;
+
+    vpElement("vpNext").disabled =
+      verifikasiState.page >= verifikasiState.totalPages;
+
+  } catch (error) {
+
+    console.error(
+      "Gagal memuat verifikasi bendahara:",
+      error
+    );
+
+    message.className = "table-message error";
+
+    message.textContent =
+      "Gagal mengambil data: " + error.message;
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7"
+            style="text-align:center;padding:30px">
+          Data belum dapat dimuat.
+        </td>
+      </tr>
+    `;
+
+  } finally {
+
+    verifikasiState.loading = false;
+
+    renderVpPagination();
+
+  }
+}
+
+/* =====================================================
+   TOMBOL FILTER DAN NAVIGASI
+===================================================== */
+
+vpElement("vpSearchButton").addEventListener("click", () => {
+
+  verifikasiState.page = 1;
+
+  loadVerifikasiPendaftaran();
+
+});
+
+vpElement("vpResetButton").addEventListener("click", () => {
+
+  vpElement("vpSearch").value = "";
+  vpElement("vpStatus").value = "";
+
+  verifikasiState.page = 1;
+
+  loadVerifikasiPendaftaran();
+
+});
+
+vpElement("vpRefresh").addEventListener("click", () => {
+
+  verifikasiState.page = 1;
+
+  loadVerifikasiPendaftaran();
+
+});
+
+vpElement("vpPrev").addEventListener("click", () => {
+
+  if (verifikasiState.page > 1) {
+
+    verifikasiState.page--;
+
+    loadVerifikasiPendaftaran();
+
+  }
+
+});
+
+vpElement("vpNext").addEventListener("click", () => {
+
+  if (
+    verifikasiState.page <
+    verifikasiState.totalPages
+  ) {
+
+    verifikasiState.page++;
+
+    loadVerifikasiPendaftaran();
+
+  }
+
+});
