@@ -78,7 +78,13 @@ const modules = {
     title: "Manajemen Akun",
     icon: "♙",
     description: "Mengelola akun administrator, bendahara, verifikator absensi, dan pihak ketiga penyelenggara kegiatan."
-  }
+  },
+  
+  masterAnggota: {
+  title: "Master Anggota",
+  icon: "♙",
+  description: "Mengelola data induk anggota PC IAI Grobogan."
+}
 };
 
 // ======================================================
@@ -180,6 +186,8 @@ function canAccessPage(page) {
 
     pendaftaran: ["ADMIN"],
     pesertaPendaftar: ["ADMIN"],
+
+    masterAnggota: ["ADMIN"],
 
     verifikasiPendaftaran: ["BENDAHARA"],
 
@@ -353,12 +361,13 @@ function openPage(page) {
   const mod = document.getElementById("modulePage");
 
   const pageElements = [
-    "pollingManagement",
-    "pesertaPollingPage",
-    "pendaftaranManagement",
-    "pesertaPendaftarPage"
-  ];
-
+  "pollingManagement",
+  "pesertaPollingPage",
+  "pendaftaranManagement",
+  "pesertaPendaftarPage",
+  "masterAnggotaPage"
+];
+  
   if (page === "dashboard") {
     home.hidden = false;
     mod.hidden = true;
@@ -406,6 +415,12 @@ function openPage(page) {
       loadPendaftarEvents();
       loadPesertaPendaftar();
     }
+
+    if (page === "masterAnggota") {
+  document.getElementById("masterAnggotaPage").hidden = false;
+  masterAnggotaState.page = 1;
+  loadMasterAnggota();
+}
   }
 
   document.getElementById("sidebar").classList.remove("show");
@@ -1804,5 +1819,440 @@ pendaftarElement("pendaftarNext").addEventListener("click", () => {
   if (pendaftarState.page < pendaftarState.totalPages) {
     pendaftarState.page++;
     loadPesertaPendaftar();
+  }
+});
+
+// ======================================================
+// MASTER ANGGOTA PC IAI GROBOGAN
+// ======================================================
+
+const masterAnggotaState = {
+  page: 1,
+  pageSize: 10,
+  total: 0,
+  totalPages: 0,
+  loading: false,
+  rows: []
+};
+
+function maElement(id) {
+  return document.getElementById(id);
+}
+
+function showMaMessage(message, success = false) {
+  const el = maElement("maFormMessage");
+  el.textContent = message;
+  el.className = success
+    ? "message success"
+    : "message error";
+}
+
+function resetMasterAnggotaForm() {
+  maElement("masterAnggotaForm").reset();
+  maElement("masterAnggotaId").value = "";
+  maElement("maAsalPc").value = "PC IAI Kabupaten Grobogan";
+
+  maElement("masterAnggotaFormTitle").textContent =
+    "Tambah Anggota";
+
+  maElement("maSaveButton").textContent =
+    "Simpan Anggota";
+
+  showMaMessage("");
+  maElement("masterAnggotaFormCard").hidden = true;
+}
+
+function openMasterAnggotaForm() {
+  resetMasterAnggotaForm();
+  maElement("masterAnggotaFormCard").hidden = false;
+  maElement("masterAnggotaFormCard").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+  maElement("maNama").focus();
+}
+
+function renderMasterAnggota(rows) {
+  const body = maElement("maTableBody");
+
+  if (!rows.length) {
+    body.innerHTML = `
+      <tr>
+        <td colspan="9" style="text-align:center;padding:30px">
+          Belum ada data anggota yang sesuai dengan pencarian.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  const nomorAwal =
+    (masterAnggotaState.page - 1) *
+    masterAnggotaState.pageSize;
+
+  body.innerHTML = rows.map((row, index) => {
+    const aktif = row.status_anggota === "aktif";
+
+    return `
+      <tr>
+        <td>${nomorAwal + index + 1}</td>
+        <td>${escapeHTML(row.nomor_anggota || "-")}</td>
+        <td><strong>${escapeHTML(row.nama || "-")}</strong></td>
+        <td>${escapeHTML(row.nik || "-")}</td>
+        <td>${escapeHTML(row.email || "-")}</td>
+        <td>${escapeHTML(row.no_hp || "-")}</td>
+        <td>${escapeHTML(row.instansi || "-")}</td>
+        <td>
+          <span class="status-badge ${aktif ? "open" : "closed"}">
+            ${aktif ? "AKTIF" : "NONAKTIF"}
+          </span>
+        </td>
+        <td>
+          <div class="action-buttons">
+            <button type="button"
+              class="btn-small btn-edit"
+              data-ma-action="edit"
+              data-ma-id="${escapeHTML(row.id)}">
+              Edit
+            </button>
+
+            <button type="button"
+              class="btn-small ${aktif ? "btn-delete" : "btn-edit"}"
+              data-ma-action="status"
+              data-ma-id="${escapeHTML(row.id)}"
+              data-ma-status="${aktif ? "nonaktif" : "aktif"}">
+              ${aktif ? "Nonaktifkan" : "Aktifkan"}
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function renderMasterAnggotaPagination() {
+  const container = maElement("maPagination");
+  container.innerHTML = "";
+
+  const current = masterAnggotaState.page;
+  const total = masterAnggotaState.totalPages;
+
+  for (
+    let page = Math.max(1, current - 2);
+    page <= Math.min(total, current + 2);
+    page++
+  ) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = page;
+
+    if (page === current) {
+      button.classList.add("active");
+    }
+
+    button.addEventListener("click", () => {
+      masterAnggotaState.page = page;
+      loadMasterAnggota();
+    });
+
+    container.appendChild(button);
+  }
+
+  maElement("maPrev").disabled =
+    masterAnggotaState.loading || current <= 1;
+
+  maElement("maNext").disabled =
+    masterAnggotaState.loading ||
+    current >= total ||
+    total === 0;
+}
+
+async function loadMasterAnggota() {
+  if (masterAnggotaState.loading) return;
+
+  masterAnggotaState.loading = true;
+
+  const message = maElement("maTableMessage");
+  message.className = "table-message";
+  message.textContent = "Memuat data Master Anggota...";
+
+  maElement("maTableBody").innerHTML = "";
+
+  renderMasterAnggotaPagination();
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_master_anggota",
+      {
+        p_search: maElement("maSearch").value.trim() || null,
+        p_status: maElement("maFilterStatus").value || null,
+        p_page: masterAnggotaState.page,
+        p_page_size: masterAnggotaState.pageSize
+      }
+    );
+
+    if (error) throw error;
+
+    const result = firstRow(data);
+
+    if (!result || result.success !== true) {
+      throw new Error("Respons data Master Anggota tidak valid.");
+    }
+
+    const rows = Array.isArray(result.data)
+      ? result.data
+      : [];
+
+    masterAnggotaState.rows = rows;
+    masterAnggotaState.total = Number(result.total || 0);
+    masterAnggotaState.page = Number(result.page || 1);
+    masterAnggotaState.totalPages =
+      Number(result.total_pages || 0);
+
+    maElement("maTotal").textContent =
+      masterAnggotaState.total.toLocaleString("id-ID");
+
+    maElement("maPageInfo").textContent =
+      `${masterAnggotaState.totalPages ? masterAnggotaState.page : 0} / ${masterAnggotaState.totalPages}`;
+
+    maElement("maShowing").textContent =
+      rows.length.toLocaleString("id-ID");
+
+    message.textContent = rows.length
+      ? ""
+      : "Belum ada data anggota yang sesuai dengan filter.";
+
+    renderMasterAnggota(rows);
+
+  } catch (error) {
+    console.error("Gagal memuat Master Anggota:", error);
+
+    message.className = "table-message error";
+    message.textContent =
+      "Gagal memuat Master Anggota: " + error.message;
+
+    maElement("maTableBody").innerHTML = "";
+    maElement("maTotal").textContent = "0";
+    maElement("maPageInfo").textContent = "0 / 0";
+    maElement("maShowing").textContent = "0";
+
+  } finally {
+    masterAnggotaState.loading = false;
+    renderMasterAnggotaPagination();
+  }
+}
+
+// ======================================================
+// SIMPAN TAMBAH / EDIT ANGGOTA
+// ======================================================
+
+maElement("masterAnggotaForm").addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    const button = maElement("maSaveButton");
+    button.disabled = true;
+    button.textContent = "Menyimpan...";
+
+    try {
+      const id = maElement("masterAnggotaId").value || null;
+
+      const payload = {
+        p_id: id,
+        p_nomor_anggota:
+          maElement("maNomor").value.trim() || null,
+        p_nama:
+          maElement("maNama").value.trim(),
+        p_nik:
+          maElement("maNik").value.trim() || null,
+        p_email:
+          maElement("maEmail").value.trim() || null,
+        p_no_hp:
+          maElement("maNoHp").value.trim() || null,
+        p_asal_pc:
+          maElement("maAsalPc").value.trim() || null,
+        p_instansi:
+          maElement("maInstansi").value.trim() || null,
+        p_status_anggota:
+          maElement("maStatus").value
+      };
+
+      if (!payload.p_nama) {
+        throw new Error("Nama anggota wajib diisi.");
+      }
+
+      const { data, error } = await supabaseClient.rpc(
+        "rpc_simpan_master_anggota",
+        payload
+      );
+
+      if (error) throw error;
+
+      if (!data || data.success !== true) {
+        throw new Error(data?.message || "Gagal menyimpan anggota.");
+      }
+
+      resetMasterAnggotaForm();
+
+      alert(data.message || "Data anggota berhasil disimpan.");
+
+      masterAnggotaState.page = 1;
+      await loadMasterAnggota();
+
+    } catch (error) {
+      console.error("Gagal menyimpan anggota:", error);
+      showMaMessage(error.message);
+
+    } finally {
+      button.disabled = false;
+      button.textContent =
+        maElement("masterAnggotaId").value
+          ? "Simpan Perubahan"
+          : "Simpan Anggota";
+    }
+  }
+);
+
+// ======================================================
+// EDIT ANGGOTA
+// ======================================================
+
+function editMasterAnggota(id) {
+  const row = masterAnggotaState.rows.find(
+    item => String(item.id) === String(id)
+  );
+
+  if (!row) {
+    alert("Data anggota tidak ditemukan pada halaman ini.");
+    return;
+  }
+
+  maElement("masterAnggotaId").value = row.id || "";
+  maElement("maNomor").value = row.nomor_anggota || "";
+  maElement("maNama").value = row.nama || "";
+  maElement("maNik").value = row.nik || "";
+  maElement("maEmail").value = row.email || "";
+  maElement("maNoHp").value = row.no_hp || "";
+  maElement("maAsalPc").value = row.asal_pc || "";
+  maElement("maInstansi").value = row.instansi || "";
+  maElement("maStatus").value = row.status_anggota || "aktif";
+
+  maElement("masterAnggotaFormTitle").textContent =
+    "Edit Data Anggota";
+
+  maElement("maSaveButton").textContent =
+    "Simpan Perubahan";
+
+  showMaMessage("");
+
+  maElement("masterAnggotaFormCard").hidden = false;
+  maElement("masterAnggotaFormCard").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// ======================================================
+// UBAH STATUS ANGGOTA
+// ======================================================
+
+async function changeMasterAnggotaStatus(id, status) {
+  const pertanyaan = status === "nonaktif"
+    ? "Nonaktifkan anggota ini?"
+    : "Aktifkan kembali anggota ini?";
+
+  if (!confirm(pertanyaan)) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_ubah_status_master_anggota",
+      {
+        p_id: id,
+        p_status: status
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || data.success !== true) {
+      throw new Error(data?.message || "Gagal mengubah status.");
+    }
+
+    alert(data.message || "Status anggota berhasil diubah.");
+    await loadMasterAnggota();
+
+  } catch (error) {
+    console.error("Gagal mengubah status anggota:", error);
+    alert("Gagal mengubah status: " + error.message);
+  }
+}
+
+// ======================================================
+// EVENT TOMBOL DAN FILTER
+// ======================================================
+
+maElement("maAddButton").addEventListener(
+  "click",
+  openMasterAnggotaForm
+);
+
+maElement("maCancelButton").addEventListener(
+  "click",
+  resetMasterAnggotaForm
+);
+
+maElement("maSearchButton").addEventListener("click", () => {
+  masterAnggotaState.page = 1;
+  loadMasterAnggota();
+});
+
+maElement("maResetButton").addEventListener("click", () => {
+  maElement("maSearch").value = "";
+  maElement("maFilterStatus").value = "";
+
+  masterAnggotaState.page = 1;
+  loadMasterAnggota();
+});
+
+maElement("refreshMasterAnggota").addEventListener(
+  "click",
+  loadMasterAnggota
+);
+
+maElement("maPrev").addEventListener("click", () => {
+  if (masterAnggotaState.page > 1) {
+    masterAnggotaState.page--;
+    loadMasterAnggota();
+  }
+});
+
+maElement("maNext").addEventListener("click", () => {
+  if (
+    masterAnggotaState.page <
+    masterAnggotaState.totalPages
+  ) {
+    masterAnggotaState.page++;
+    loadMasterAnggota();
+  }
+});
+
+maElement("maTableBody").addEventListener("click", event => {
+  const button = event.target.closest("[data-ma-action]");
+  if (!button) return;
+
+  const id = button.dataset.maId;
+  const action = button.dataset.maAction;
+
+  if (action === "edit") {
+    editMasterAnggota(id);
+  }
+
+  if (action === "status") {
+    changeMasterAnggotaStatus(
+      id,
+      button.dataset.maStatus
+    );
   }
 });
