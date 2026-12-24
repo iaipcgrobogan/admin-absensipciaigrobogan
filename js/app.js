@@ -365,7 +365,8 @@ function openPage(page) {
   "pesertaPollingPage",
   "pendaftaranManagement",
   "pesertaPendaftarPage",
-  "masterAnggotaPage"
+  "masterAnggotaPage",
+  "verifikasiPendaftaranPage"
 ];
   
   if (page === "dashboard") {
@@ -420,6 +421,20 @@ function openPage(page) {
   document.getElementById("masterAnggotaPage").hidden = false;
   masterAnggotaState.page = 1;
   loadMasterAnggota();
+}
+
+    // =====================================================
+// VERIFIKASI PENDAFTARAN BENDAHARA
+// =====================================================
+
+if (page === "verifikasiPendaftaran") {
+
+  document.getElementById(
+    "verifikasiPendaftaranPage"
+  ).hidden = false;
+
+  loadVerifikasiPendaftaran();
+
 }
   }
 
