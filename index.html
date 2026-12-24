@@ -593,6 +593,122 @@
 
 </div>
 
+<!-- HALAMAN DAFTAR PESERTA PENDAFTAR -->
+<div id="pesertaPendaftarPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Daftar Peserta Pendaftar</h2>
+      <p>Seluruh peserta yang mendaftar kegiatan PC IAI Grobogan.</p>
+    </div>
+
+    <button type="button" class="btn-outline" id="refreshPendaftar">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <div class="data-filter-card">
+    <div class="filter-grid">
+
+      <div class="filter-field filter-search">
+        <label for="pendaftarSearch">Cari Peserta</label>
+        <input type="search" id="pendaftarSearch"
+          placeholder="Nama / NIK / KTA / Instansi">
+      </div>
+
+      <div class="filter-field">
+        <label for="pendaftarEventFilter">Event</label>
+        <select id="pendaftarEventFilter">
+          <option value="">Semua Event</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="pendaftarTanggalMulai">Tanggal Mulai</label>
+        <input type="date" id="pendaftarTanggalMulai">
+      </div>
+
+      <div class="filter-field">
+        <label for="pendaftarTanggalSelesai">Tanggal Selesai</label>
+        <input type="date" id="pendaftarTanggalSelesai">
+      </div>
+
+      <div class="filter-field">
+        <label for="pendaftarStatusPembayaran">Status Pembayaran</label>
+        <select id="pendaftarStatusPembayaran">
+          <option value="">Semua Status</option>
+          <option value="BELUM_BAYAR">Belum Bayar</option>
+          <option value="MENUNGGU_VERIFIKASI">Menunggu Verifikasi</option>
+          <option value="LUNAS">Lunas</option>
+          <option value="DITOLAK">Ditolak</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="pendaftarStatusVerifikasi">Status Verifikasi</label>
+        <select id="pendaftarStatusVerifikasi">
+          <option value="">Semua Status</option>
+          <option value="MENUNGGU">Menunggu</option>
+          <option value="TERVERIFIKASI">Terverifikasi</option>
+          <option value="DITOLAK">Ditolak</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="searchPendaftar" class="btn-primary">
+          Cari Data
+        </button>
+        <button type="button" id="resetPendaftar" class="btn-outline">
+          Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="data-summary">
+    <div>
+      <span>Total Data</span>
+      <strong id="pendaftarTotal">0</strong>
+    </div>
+    <div>
+      <span>Halaman</span>
+      <strong id="pendaftarPageInfo">0 / 0</strong>
+    </div>
+    <div>
+      <span>Data Ditampilkan</span>
+      <strong id="pendaftarShowing">0</strong>
+    </div>
+  </div>
+
+  <div class="data-table-card">
+
+    <div id="pendaftarTableMessage" class="table-message">
+      Memuat data peserta...
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead id="pendaftarTableHead"></thead>
+        <tbody id="pendaftarTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination-container">
+      <button type="button" id="pendaftarPrev" class="btn-outline">
+        ← Sebelumnya
+      </button>
+
+      <div id="pendaftarPagination" class="pagination-numbers"></div>
+
+      <button type="button" id="pendaftarNext" class="btn-outline">
+        Berikutnya →
+      </button>
+    </div>
+
+  </div>
+</div>
+
         </section>
 
       </div>
