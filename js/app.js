@@ -340,8 +340,8 @@ async function openDashboard() {
 // ======================================================
 
 
+
 function openPage(page) {
-  // Tandai menu aktif
   document.querySelectorAll(".nav-item").forEach(button => {
     button.classList.toggle(
       "active",
@@ -352,14 +352,13 @@ function openPage(page) {
   const home = document.getElementById("homePage");
   const mod = document.getElementById("modulePage");
 
-  // Referensi seluruh halaman modul
-  const pages = {
-    polling: document.getElementById("pollingManagement"),
-    pesertaPolling: document.getElementById("pesertaPollingPage"),
-    pendaftaran: document.getElementById("pendaftaranManagement")
-  };
+  const pageElements = [
+    "pollingManagement",
+    "pesertaPollingPage",
+    "pendaftaranManagement",
+    "pesertaPendaftarPage"
+  ];
 
-  // Dashboard utama
   if (page === "dashboard") {
     home.hidden = false;
     mod.hidden = true;
@@ -371,12 +370,11 @@ function openPage(page) {
     home.hidden = true;
     mod.hidden = false;
 
-    // Sembunyikan semua halaman modul terlebih dahulu
-    Object.values(pages).forEach(element => {
+    pageElements.forEach(id => {
+      const element = document.getElementById(id);
       if (element) element.hidden = true;
     });
 
-    // Judul halaman
     const module = modules[page];
 
     const title = module
@@ -386,30 +384,31 @@ function openPage(page) {
     document.getElementById("pageTitle").textContent = title;
     document.getElementById("moduleTitle").textContent = title;
 
-    // Tampilkan halaman sesuai menu yang dipilih
     if (page === "polling") {
-      pages.polling.hidden = false;
+      document.getElementById("pollingManagement").hidden = false;
       loadPollingManagement();
     }
 
-    else if (page === "pesertaPolling") {
-      pages.pesertaPolling.hidden = false;
-
-      if (typeof loadPollingParticipants === "function") {
-        pollingState.page = 1;
-        loadPollingParticipants();
-      }
+    if (page === "pesertaPolling") {
+      document.getElementById("pesertaPollingPage").hidden = false;
+      pollingState.page = 1;
+      loadPollingParticipants();
     }
 
-    else if (page === "pendaftaran") {
-      pages.pendaftaran.hidden = false;
+    if (page === "pendaftaran") {
+      document.getElementById("pendaftaranManagement").hidden = false;
       loadPendaftaranManagement();
+    }
+
+    if (page === "pesertaPendaftar") {
+      document.getElementById("pesertaPendaftarPage").hidden = false;
+      pendaftarState.page = 1;
+      loadPendaftarEvents();
+      loadPesertaPendaftar();
     }
   }
 
-  // Tutup sidebar pada tampilan mobile
-  document.getElementById("sidebar")
-    .classList.remove("show");
+  document.getElementById("sidebar").classList.remove("show");
 }
 
 // ======================================================
@@ -1496,3 +1495,314 @@ if (pendaftaranForm) {
     savePendaftaranEvent
   );
 }
+
+
+/* =====================================================
+   MODUL DAFTAR PESERTA PENDAFTAR
+===================================================== */
+
+const pendaftarState = {
+  page: 1,
+  pageSize: 10,
+  total: 0,
+  totalPages: 0,
+  loading: false
+};
+
+function pendaftarElement(id) {
+  return document.getElementById(id);
+}
+
+/* Memuat pilihan event */
+
+async function loadPendaftarEvents() {
+  const select = pendaftarElement("pendaftarEventFilter");
+
+  if (!select) return;
+
+  const nilaiLama = select.value;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_event_pendaftaran"
+    );
+
+    if (error) throw error;
+
+    select.innerHTML =
+      '<option value="">Semua Event</option>';
+
+    (data || []).forEach(event => {
+      const option = document.createElement("option");
+
+      option.value = event.id;
+      option.textContent = event.judul || event.kode_event;
+
+      select.appendChild(option);
+    });
+
+    select.value = nilaiLama;
+
+  } catch (error) {
+    console.error("Gagal memuat pilihan event:", error);
+  }
+}
+
+/* Label kolom */
+
+function pendaftarColumnLabel(key) {
+  const labels = {
+    id: "ID",
+    event_id: "ID Event",
+    judul_event: "Nama Event",
+    kode_event: "Kode Event",
+    nama: "Nama Peserta",
+    nama_lengkap: "Nama Peserta",
+    nik: "NIK",
+    kta: "Nomor KTA",
+    no_kta: "Nomor KTA",
+    instansi: "Instansi",
+    email: "Email",
+    no_hp: "Nomor HP",
+    nomor_hp: "Nomor HP",
+    tanggal_daftar: "Tanggal Daftar",
+    created_at: "Waktu Daftar",
+    biaya: "Biaya",
+    status_pembayaran: "Status Pembayaran",
+    status_verifikasi: "Status Verifikasi"
+  };
+
+  return labels[key] ||
+    key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/* Format isi tabel */
+
+function pendaftarCellValue(key, value) {
+  if (value === null || value === undefined || value === "") {
+    return "-";
+  }
+
+  if (key === "created_at" || key === "tanggal_daftar") {
+    const date = new Date(value);
+
+    if (!isNaN(date.getTime())) {
+      return escapeHTML(date.toLocaleString("id-ID"));
+    }
+  }
+
+  if (key === "biaya") {
+    return "Rp " + Number(value).toLocaleString("id-ID");
+  }
+
+  if (typeof value === "object") {
+    return escapeHTML(JSON.stringify(value));
+  }
+
+  return escapeHTML(String(value));
+}
+
+/* Tampilkan tabel */
+
+function renderPesertaPendaftar(rows) {
+  const head = pendaftarElement("pendaftarTableHead");
+  const body = pendaftarElement("pendaftarTableBody");
+
+  if (!rows || rows.length === 0) {
+    head.innerHTML = "";
+    body.innerHTML = `
+      <tr>
+        <td colspan="12" style="text-align:center;padding:30px">
+          Belum ada peserta pendaftaran.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  const columns = Object.keys(rows[0]);
+
+  head.innerHTML = `
+    <tr>
+      <th>No.</th>
+      ${columns.map(key =>
+        `<th>${escapeHTML(pendaftarColumnLabel(key))}</th>`
+      ).join("")}
+    </tr>
+  `;
+
+  const nomorAwal =
+    (pendaftarState.page - 1) * pendaftarState.pageSize;
+
+  body.innerHTML = rows.map((row, index) => `
+    <tr>
+      <td>${nomorAwal + index + 1}</td>
+      ${columns.map(key =>
+        `<td>${pendaftarCellValue(key, row[key])}</td>`
+      ).join("")}
+    </tr>
+  `).join("");
+}
+
+/* Pagination */
+
+function renderPendaftarPagination() {
+  const container = pendaftarElement("pendaftarPagination");
+
+  container.innerHTML = "";
+
+  const current = pendaftarState.page;
+  const total = pendaftarState.totalPages;
+
+  for (
+    let page = Math.max(1, current - 2);
+    page <= Math.min(total, current + 2);
+    page++
+  ) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = page;
+
+    if (page === current) {
+      button.classList.add("active");
+    }
+
+    button.addEventListener("click", () => {
+      pendaftarState.page = page;
+      loadPesertaPendaftar();
+    });
+
+    container.appendChild(button);
+  }
+
+  pendaftarElement("pendaftarPrev").disabled =
+    pendaftarState.loading || current <= 1;
+
+  pendaftarElement("pendaftarNext").disabled =
+    pendaftarState.loading || current >= total;
+}
+
+/* Pengambilan data RPC */
+
+async function loadPesertaPendaftar() {
+  if (pendaftarState.loading) return;
+
+  pendaftarState.loading = true;
+
+  const message = pendaftarElement("pendaftarTableMessage");
+  const body = pendaftarElement("pendaftarTableBody");
+
+  message.className = "table-message";
+  message.textContent = "Memuat data peserta pendaftaran...";
+  body.innerHTML = "";
+
+  renderPendaftarPagination();
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_peserta_pendaftaran",
+      {
+        p_event_id:
+          pendaftarElement("pendaftarEventFilter").value || null,
+
+        p_search:
+          pendaftarElement("pendaftarSearch").value.trim() || null,
+
+        p_tanggal_mulai:
+          pendaftarElement("pendaftarTanggalMulai").value || null,
+
+        p_tanggal_selesai:
+          pendaftarElement("pendaftarTanggalSelesai").value || null,
+
+        p_status_pembayaran:
+          pendaftarElement("pendaftarStatusPembayaran").value || null,
+
+        p_status_verifikasi:
+          pendaftarElement("pendaftarStatusVerifikasi").value || null,
+
+        p_page: pendaftarState.page,
+        p_page_size: pendaftarState.pageSize
+      }
+    );
+
+    if (error) throw error;
+
+    const result = Array.isArray(data) ? data[0] : data;
+
+    const rows = Array.isArray(result?.data)
+      ? result.data
+      : [];
+
+    pendaftarState.total = Number(result?.total || 0);
+    pendaftarState.page = Number(result?.page || 1);
+    pendaftarState.totalPages =
+      Number(result?.total_pages || 0);
+
+    pendaftarElement("pendaftarTotal").textContent =
+      pendaftarState.total.toLocaleString("id-ID");
+
+    pendaftarElement("pendaftarPageInfo").textContent =
+      `${pendaftarState.totalPages ? pendaftarState.page : 0} / ${pendaftarState.totalPages}`;
+
+    pendaftarElement("pendaftarShowing").textContent =
+      rows.length.toLocaleString("id-ID");
+
+    message.textContent = rows.length
+      ? ""
+      : "Belum ada peserta pendaftaran untuk filter tersebut.";
+
+    renderPesertaPendaftar(rows);
+
+  } catch (error) {
+    console.error("Gagal memuat peserta pendaftaran:", error);
+
+    message.className = "table-message error";
+    message.textContent =
+      "Gagal memuat peserta: " + error.message;
+
+    renderPesertaPendaftar([]);
+
+  } finally {
+    pendaftarState.loading = false;
+    renderPendaftarPagination();
+  }
+}
+
+/* Tombol filter, reset, refresh dan pagination */
+
+pendaftarElement("searchPendaftar").addEventListener("click", () => {
+  pendaftarState.page = 1;
+  loadPesertaPendaftar();
+});
+
+pendaftarElement("resetPendaftar").addEventListener("click", () => {
+  pendaftarElement("pendaftarSearch").value = "";
+  pendaftarElement("pendaftarEventFilter").value = "";
+  pendaftarElement("pendaftarTanggalMulai").value = "";
+  pendaftarElement("pendaftarTanggalSelesai").value = "";
+  pendaftarElement("pendaftarStatusPembayaran").value = "";
+  pendaftarElement("pendaftarStatusVerifikasi").value = "";
+
+  pendaftarState.page = 1;
+  loadPesertaPendaftar();
+});
+
+pendaftarElement("refreshPendaftar").addEventListener("click", () => {
+  loadPendaftarEvents();
+  loadPesertaPendaftar();
+});
+
+pendaftarElement("pendaftarPrev").addEventListener("click", () => {
+  if (pendaftarState.page > 1) {
+    pendaftarState.page--;
+    loadPesertaPendaftar();
+  }
+});
+
+pendaftarElement("pendaftarNext").addEventListener("click", () => {
+  if (pendaftarState.page < pendaftarState.totalPages) {
+    pendaftarState.page++;
+    loadPesertaPendaftar();
+  }
+});
