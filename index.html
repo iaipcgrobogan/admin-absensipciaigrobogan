@@ -65,6 +65,10 @@
           <span>⌂</span>Dashboard
         </button>
 
+        <button class="nav-item" data-page="masterAnggota">
+  <span>♙</span>Master Anggota
+</button>
+
         <div class="nav-caption">POLLING</div>
         <button class="nav-item" data-page="polling">
           <span>◉</span>Pengaturan Polling
@@ -709,6 +713,194 @@
   </div>
 </div>
 
+          <!-- =========================================
+     HALAMAN MASTER ANGGOTA
+========================================= -->
+<div id="masterAnggotaPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Master Anggota PC IAI Grobogan</h2>
+      <p>Pengelolaan data induk anggota untuk seluruh modul sistem.</p>
+    </div>
+
+    <button type="button" class="btn-outline" id="refreshMasterAnggota">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <!-- FORM TAMBAH / EDIT -->
+  <div class="event-form-card" id="masterAnggotaFormCard" hidden>
+    <h3 id="masterAnggotaFormTitle">Tambah Anggota</h3>
+    <p class="form-description">
+      Isi identitas anggota. Nama wajib diisi.
+    </p>
+
+    <form id="masterAnggotaForm">
+      <input type="hidden" id="masterAnggotaId">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="maNomor">Nomor Anggota / KTA</label>
+          <input id="maNomor" type="text" placeholder="Nomor anggota">
+        </div>
+
+        <div class="form-group">
+          <label for="maNama">Nama Lengkap *</label>
+          <input id="maNama" type="text" required
+            placeholder="Nama lengkap anggota">
+        </div>
+
+        <div class="form-group">
+          <label for="maNik">NIK</label>
+          <input id="maNik" type="text" inputmode="numeric"
+            maxlength="16" placeholder="16 digit NIK">
+        </div>
+
+        <div class="form-group">
+          <label for="maEmail">Email</label>
+          <input id="maEmail" type="email" placeholder="Email anggota">
+        </div>
+
+        <div class="form-group">
+          <label for="maNoHp">Nomor HP</label>
+          <input id="maNoHp" type="tel" placeholder="Nomor WhatsApp">
+        </div>
+
+        <div class="form-group">
+          <label for="maAsalPc">Asal PC</label>
+          <input id="maAsalPc" type="text"
+            value="PC IAI Kabupaten Grobogan">
+        </div>
+
+        <div class="form-group">
+          <label for="maInstansi">Instansi</label>
+          <input id="maInstansi" type="text" placeholder="Nama instansi">
+        </div>
+
+        <div class="form-group">
+          <label for="maStatus">Status Anggota</label>
+          <select id="maStatus">
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" id="maSaveButton" class="btn-primary">
+          Simpan Anggota
+        </button>
+
+        <button type="button" class="btn-outline" id="maCancelButton">
+          Batal
+        </button>
+      </div>
+
+      <div id="maFormMessage" class="message"></div>
+    </form>
+  </div>
+
+  <!-- FILTER -->
+  <div class="data-filter-card">
+    <div class="filter-grid">
+
+      <div class="filter-field filter-search">
+        <label for="maSearch">Cari Anggota</label>
+        <input type="search" id="maSearch"
+          placeholder="Nama / NIK / KTA / Instansi">
+      </div>
+
+      <div class="filter-field">
+        <label for="maFilterStatus">Status Anggota</label>
+        <select id="maFilterStatus">
+          <option value="">Semua Status</option>
+          <option value="aktif">Aktif</option>
+          <option value="nonaktif">Nonaktif</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="maSearchButton" class="btn-primary">
+          Cari Data
+        </button>
+        <button type="button" id="maResetButton" class="btn-outline">
+          Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RINGKASAN -->
+  <div class="data-summary">
+    <div>
+      <span>Total Anggota</span>
+      <strong id="maTotal">0</strong>
+    </div>
+    <div>
+      <span>Halaman</span>
+      <strong id="maPageInfo">0 / 0</strong>
+    </div>
+    <div>
+      <span>Data Ditampilkan</span>
+      <strong id="maShowing">0</strong>
+    </div>
+  </div>
+
+  <!-- TABEL -->
+  <div class="data-table-card">
+
+    <div class="event-list-heading">
+      <div>
+        <h3>Daftar Master Anggota</h3>
+        <p>Data induk anggota PC IAI Kabupaten Grobogan.</p>
+      </div>
+
+      <button type="button" id="maAddButton" class="btn-primary">
+        + Tambah Anggota
+      </button>
+    </div>
+
+    <div id="maTableMessage" class="table-message">
+      Memuat data anggota...
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nomor Anggota</th>
+            <th>Nama</th>
+            <th>NIK</th>
+            <th>Email</th>
+            <th>No. HP</th>
+            <th>Instansi</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="maTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination-container">
+      <button type="button" id="maPrev" class="btn-outline">
+        ← Sebelumnya
+      </button>
+
+      <div id="maPagination" class="pagination-numbers"></div>
+
+      <button type="button" id="maNext" class="btn-outline">
+        Berikutnya →
+      </button>
+    </div>
+
+  </div>
+</div>
         </section>
 
       </div>
