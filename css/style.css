@@ -1171,3 +1171,401 @@ footer {
     padding: 16px;
   }
 }
+
+
+/* =====================================================
+   REDESAIN HALAMAN DAFTAR PESERTA PENDAFTAR
+   Menyamakan desain dengan DAFTAR PESERTA POLLING
+===================================================== */
+
+#pesertaPendaftarPage {
+  margin-top: 0;
+}
+
+/* Judul dan tombol muat ulang */
+
+#pesertaPendaftarPage .data-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+#pesertaPendaftarPage .data-toolbar h2 {
+  margin: 0 0 7px;
+  color: #252b36;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+}
+
+#pesertaPendaftarPage .data-toolbar p {
+  margin: 0;
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#pesertaPendaftarPage #refreshPendaftar {
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid #e1e4e9;
+  border-radius: 9px;
+  background: #fff;
+  color: #991b32;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(30, 35, 45, .03);
+}
+
+#pesertaPendaftarPage #refreshPendaftar:hover {
+  background: #991b32;
+  border-color: #991b32;
+  color: #fff;
+}
+
+/* Kartu filter */
+
+#pesertaPendaftarPage .data-filter-card {
+  padding: 23px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 1px solid #e0e3e9;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, .045);
+}
+
+#pesertaPendaftarPage .filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 15px;
+  align-items: end;
+}
+
+/* Pencarian dan pilihan event dibuat lebih lebar */
+
+#pesertaPendaftarPage .filter-search,
+#pesertaPendaftarPage #pendaftarEventFilter {
+  min-width: 0;
+}
+
+#pesertaPendaftarPage .filter-search {
+  grid-column: span 2;
+}
+
+#pesertaPendaftarPage .filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+#pesertaPendaftarPage .filter-field label {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Input dan dropdown seragam */
+
+#pesertaPendaftarPage .filter-field input,
+#pesertaPendaftarPage .filter-field select {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #d8dde5;
+  border-radius: 9px;
+  background-color: #fff;
+  color: #303846;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+#pesertaPendaftarPage .filter-field select {
+  cursor: pointer;
+}
+
+#pesertaPendaftarPage .filter-field input::placeholder {
+  color: #98a1af;
+}
+
+#pesertaPendaftarPage .filter-field input:focus,
+#pesertaPendaftarPage .filter-field select:focus {
+  border-color: #991b32;
+  box-shadow: 0 0 0 3px rgba(153, 27, 50, .10);
+}
+
+/* Tombol filter */
+
+#pesertaPendaftarPage .filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 1px;
+}
+
+#pesertaPendaftarPage .filter-actions button {
+  width: auto;
+  min-width: 115px;
+  min-height: 43px;
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#pesertaPendaftarPage #searchPendaftar {
+  background: #991b32;
+  color: #fff;
+  border: 1px solid #991b32;
+}
+
+#pesertaPendaftarPage #searchPendaftar:hover {
+  background: #741326;
+  border-color: #741326;
+}
+
+#pesertaPendaftarPage #resetPendaftar {
+  background: #fff;
+  color: #991b32;
+  border: 1px solid #dfe2e7;
+}
+
+#pesertaPendaftarPage #resetPendaftar:hover {
+  background: #f9e9ed;
+  border-color: #e8c5ce;
+}
+
+/* Ringkasan data */
+
+#pesertaPendaftarPage .data-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+#pesertaPendaftarPage .data-summary > div {
+  min-height: 96px;
+  padding: 18px 21px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e0e3e9;
+  border-left: 4px solid #991b32;
+  border-radius: 12px;
+  box-shadow: 0 5px 18px rgba(30, 41, 59, .035);
+}
+
+#pesertaPendaftarPage .data-summary span {
+  color: #718096;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#pesertaPendaftarPage .data-summary strong {
+  color: #991b32;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Kartu tabel */
+
+#pesertaPendaftarPage .data-table-card {
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e0e3e9;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, .045);
+}
+
+#pesertaPendaftarPage .table-message {
+  padding: 13px 16px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: #f1f2f5;
+  color: #657184;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#pesertaPendaftarPage .table-message:empty {
+  display: none;
+}
+
+#pesertaPendaftarPage .table-message.error {
+  background: #fff0f0;
+  color: #b42332;
+}
+
+/* Tabel marun seragam dengan polling */
+
+#pesertaPendaftarPage .data-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+#pesertaPendaftarPage .data-table th {
+  padding: 14px 13px;
+  background: #781124;
+  color: #fff;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: none;
+}
+
+#pesertaPendaftarPage .data-table td {
+  padding: 13px;
+  color: #3c4655;
+  border-bottom: 1px solid #edf0f3;
+  vertical-align: middle;
+  line-height: 1.6;
+}
+
+#pesertaPendaftarPage .data-table tbody tr:hover {
+  background: #fff7f8;
+}
+
+#pesertaPendaftarPage .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 8px;
+}
+
+/* Pagination */
+
+#pesertaPendaftarPage .pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid #edf0f3;
+}
+
+#pesertaPendaftarPage .pagination-container > button {
+  min-height: 38px;
+  padding: 9px 14px;
+  border: 1px solid #dfe2e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #991b32;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#pesertaPendaftarPage .pagination-container > button:hover:not(:disabled) {
+  background: #991b32;
+  color: #fff;
+  border-color: #991b32;
+}
+
+#pesertaPendaftarPage .pagination-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+#pesertaPendaftarPage .pagination-numbers button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid #dce1e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #4a5565;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#pesertaPendaftarPage .pagination-numbers button:hover {
+  border-color: #991b32;
+  color: #991b32;
+}
+
+#pesertaPendaftarPage .pagination-numbers button.active {
+  background: #991b32;
+  border-color: #991b32;
+  color: #fff;
+}
+
+#pesertaPendaftarPage .pagination-container button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* Tablet */
+
+@media (max-width: 1050px) {
+  #pesertaPendaftarPage .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #pesertaPendaftarPage .filter-search {
+    grid-column: span 2;
+  }
+
+  #pesertaPendaftarPage .filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* HP */
+
+@media (max-width: 600px) {
+  #pesertaPendaftarPage .data-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  #pesertaPendaftarPage .filter-grid,
+  #pesertaPendaftarPage .data-summary {
+    grid-template-columns: 1fr;
+  }
+
+  #pesertaPendaftarPage .filter-search {
+    grid-column: auto;
+  }
+
+  #pesertaPendaftarPage .filter-actions {
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #pesertaPendaftarPage .filter-actions button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #pesertaPendaftarPage .data-filter-card,
+  #pesertaPendaftarPage .data-table-card {
+    padding: 15px;
+  }
+
+  #pesertaPendaftarPage .pagination-container {
+    justify-content: center;
+  }
+
+  #pesertaPendaftarPage .pagination-container > button {
+    flex: 1;
+  }
+}
