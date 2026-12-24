@@ -901,6 +901,164 @@
 
   </div>
 </div>
+
+        <!-- =====================================================
+     HALAMAN VERIFIKASI PENDAFTARAN BENDAHARA
+===================================================== -->
+
+<div id="verifikasiPendaftaranPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Verifikasi Pendaftaran</h2>
+      <p>
+        Pemeriksaan dan persetujuan pendaftaran peserta kegiatan
+        oleh Bendahara PC IAI Kabupaten Grobogan.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-outline"
+      id="vpRefresh">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <!-- RINGKASAN STATUS -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+      <span>Total Pendaftaran</span>
+      <strong id="vpTotal">0</strong>
+    </article>
+
+    <article class="stat-card">
+      <span>Menunggu Verifikasi</span>
+      <strong id="vpMenunggu">0</strong>
+    </article>
+
+    <article class="stat-card">
+      <span>Sudah Disetujui</span>
+      <strong id="vpDisetujui">0</strong>
+    </article>
+
+  </div>
+
+  <!-- FILTER -->
+  <div class="data-filter-card">
+
+    <div class="filter-grid">
+
+      <div class="filter-field filter-search">
+        <label for="vpSearch">Cari Peserta</label>
+        <input
+          type="search"
+          id="vpSearch"
+          placeholder="Nama / NIK / KTA / Instansi">
+      </div>
+
+      <div class="filter-field">
+        <label for="vpStatus">Status Verifikasi</label>
+        <select id="vpStatus">
+          <option value="">Semua Status</option>
+          <option value="MENUNGGU">Menunggu Verifikasi</option>
+          <option value="DISETUJUI">Disetujui</option>
+          <option value="DITOLAK">Ditolak</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button
+          type="button"
+          class="btn-primary"
+          id="vpSearchButton">
+          Cari Data
+        </button>
+
+        <button
+          type="button"
+          class="btn-outline"
+          id="vpResetButton">
+          Reset
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- TABEL -->
+  <div class="data-table-card">
+
+    <div class="event-list-heading">
+      <div>
+        <h3>Daftar Pendaftaran yang Perlu Diverifikasi</h3>
+        <p>
+          Periksa identitas, event, dan bukti pembayaran peserta.
+        </p>
+      </div>
+    </div>
+
+    <div id="vpMessage" class="table-message">
+      Silakan muat data verifikasi.
+    </div>
+
+    <div class="table-responsive">
+
+      <table class="data-table">
+
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nama Peserta</th>
+            <th>Event</th>
+            <th>Tanggal Daftar</th>
+            <th>Biaya</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+
+        <tbody id="vpTableBody">
+          <tr>
+            <td colspan="7" style="text-align:center">
+              Belum ada data.
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="pagination-container">
+
+      <button
+        type="button"
+        id="vpPrev"
+        class="btn-outline">
+        ← Sebelumnya
+      </button>
+
+      <div
+        id="vpPagination"
+        class="pagination-numbers">
+      </div>
+
+      <button
+        type="button"
+        id="vpNext"
+        class="btn-outline">
+        Berikutnya →
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+          
         </section>
 
       </div>
