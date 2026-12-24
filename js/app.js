@@ -2393,12 +2393,20 @@ function vpLabelStatus(status) {
   return escapeHTML(status || "-");
 }
 
-/* Menampilkan data tabel */
+
+/* =====================================================
+   DETAIL VERIFIKASI BENDAHARA
+===================================================== */
+
+let vpCurrentRows = [];
+
 function renderVerifikasiPendaftaran(rows) {
 
   const tbody = vpElement("vpTableBody");
 
-  if (!rows || rows.length === 0) {
+  vpCurrentRows = Array.isArray(rows) ? rows : [];
+
+  if (vpCurrentRows.length === 0) {
 
     tbody.innerHTML = `
       <tr>
@@ -2416,7 +2424,7 @@ function renderVerifikasiPendaftaran(rows) {
     (verifikasiState.page - 1) *
     verifikasiState.pageSize;
 
-  tbody.innerHTML = rows.map((row, index) => {
+  tbody.innerHTML = vpCurrentRows.map((row, index) => {
 
     const nama = vpNilai(row, [
       "nama",
@@ -2461,15 +2469,267 @@ function renderVerifikasiPendaftaran(rows) {
         <td>${vpLabelStatus(status)}</td>
 
         <td>
-          <span style="color:#98a1af">
-            -
-          </span>
+          <button
+            type="button"
+            class="vp-detail-btn"
+            data-vp-detail="${index}">
+            Periksa Detail
+          </button>
         </td>
       </tr>
     `;
 
   }).join("");
 }
+
+/* =====================================================
+   MEMBUKA DETAIL PESERTA
+===================================================== */
+
+function vpBukaDetail(index) {
+
+  const row = vpCurrentRows[index];
+
+  if (!row) return;
+
+  const modal = vpElement("vpDetailModal");
+  const content = vpElement("vpDetailContent");
+
+  const labels = {
+    id: "ID Pendaftaran",
+    nama: "Nama Peserta",
+    nama_lengkap: "Nama Peserta",
+    nik: "NIK",
+    kta: "Nomor KTA",
+    no_kta: "Nomor KTA",
+    email: "Email",
+    nomor_hp: "Nomor HP",
+    no_hp: "Nomor HP",
+    instansi: "Instansi",
+    asal_pc: "Asal PC",
+    judul_event: "Nama Kegiatan",
+    nama_event: "Nama Kegiatan",
+    kode_event: "Kode Event",
+    tanggal_daftar: "Tanggal Daftar",
+    created_at: "Waktu Pendaftaran",
+    biaya: "Biaya Pendaftaran",
+    status_pembayaran: "Status Pembayaran",
+    status_verifikasi: "Status Verifikasi",
+    keterangan: "Keterangan"
+  };
+
+  const detailKeys = [
+    "nama",
+    "nama_lengkap",
+    "nik",
+    "kta",
+    "no_kta",
+    "email",
+    "nomor_hp",
+    "no_hp",
+    "instansi",
+    "asal_pc",
+    "judul_event",
+    "nama_event",
+    "kode_event",
+    "tanggal_daftar",
+    "created_at",
+    "biaya",
+    "status_pembayaran",
+    "status_verifikasi",
+    "keterangan"
+  ];
+
+  const shown = new Set();
+
+  const detailHTML = detailKeys.map(key => {
+
+    if (
+      shown.has(key) ||
+      row[key] === undefined ||
+      row[key] === null ||
+      row[key] === ""
+    ) {
+      return "";
+    }
+
+    shown.add(key);
+
+    let value = row[key];
+
+    if (key === "biaya") {
+      value = vpFormatBiaya(value);
+    } else if (
+      key === "created_at" ||
+      key === "tanggal_daftar"
+    ) {
+      value = vpFormatTanggal(value);
+    } else if (typeof value === "object") {
+      value = JSON.stringify(value);
+    }
+
+    const full = [
+      "judul_event",
+      "nama_event",
+      "keterangan"
+    ].includes(key) ? "full" : "";
+
+    return `
+      <div class="vp-detail-item ${full}">
+        <span>${labels[key] || key}</span>
+        <strong>${escapeHTML(String(value))}</strong>
+      </div>
+    `;
+
+  }).join("");
+
+  /* Cari kolom bukti pembayaran */
+  const proof = vpNilai(row, [
+    "bukti_pembayaran",
+    "url_bukti_pembayaran",
+    "file_bukti_pembayaran",
+    "bukti_transfer",
+    "payment_proof"
+  ]);
+
+  let proofHTML = "";
+
+  if (proof) {
+
+    const proofURL = String(proof).trim();
+
+    const safeURL = (() => {
+      try {
+        const url = new URL(proofURL);
+
+        if (
+          url.protocol === "https:" ||
+          url.protocol === "http:"
+        ) {
+          return url.href;
+        }
+
+      } catch (error) {}
+
+      return null;
+    })();
+
+    if (safeURL) {
+
+      const isImage = /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i
+        .test(safeURL);
+
+      proofHTML = `
+        <div class="vp-proof-box">
+          <h3>Bukti Pembayaran</h3>
+
+          ${
+            isImage
+              ? `<img
+                   src="${escapeHTML(safeURL)}"
+                   class="vp-proof-image"
+                   alt="Bukti pembayaran peserta"
+                   loading="lazy">`
+              : `<div class="vp-proof-empty">
+                   File bukti tersedia. Silakan buka untuk memeriksa.
+                 </div>`
+          }
+
+          <a
+            href="${escapeHTML(safeURL)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="vp-proof-link">
+            Buka Bukti Pembayaran
+          </a>
+        </div>
+      `;
+
+    } else {
+
+      proofHTML = `
+        <div class="vp-proof-box">
+          <h3>Bukti Pembayaran</h3>
+          <div class="vp-proof-empty">
+            Data bukti tersedia, tetapi format tautannya
+            bukan URL HTTP/HTTPS yang dapat dibuka.
+          </div>
+        </div>
+      `;
+
+    }
+
+  } else {
+
+    proofHTML = `
+      <div class="vp-proof-box">
+        <h3>Bukti Pembayaran</h3>
+        <div class="vp-proof-empty">
+          Belum ditemukan kolom bukti pembayaran
+          pada data yang diterima.
+        </div>
+      </div>
+    `;
+
+  }
+
+  content.innerHTML = `
+    <div class="vp-detail-grid">
+      ${detailHTML || `
+        <div class="vp-detail-item full">
+          Data detail belum tersedia.
+        </div>
+      `}
+    </div>
+
+    ${proofHTML}
+  `;
+
+  modal.hidden = false;
+}
+
+/* =====================================================
+   EVENT MODAL DETAIL
+===================================================== */
+
+vpElement("vpTableBody").addEventListener("click", event => {
+
+  const button = event.target.closest("[data-vp-detail]");
+
+  if (!button) return;
+
+  const index = Number(button.dataset.vpDetail);
+
+  vpBukaDetail(index);
+
+});
+
+function vpTutupDetail() {
+  vpElement("vpDetailModal").hidden = true;
+}
+
+vpElement("vpModalClose").addEventListener(
+  "click",
+  vpTutupDetail
+);
+
+vpElement("vpModalCloseBottom").addEventListener(
+  "click",
+  vpTutupDetail
+);
+
+vpElement("vpModalBackdrop").addEventListener(
+  "click",
+  vpTutupDetail
+);
+
+document.addEventListener("keydown", event => {
+
+  if (event.key === "Escape") {
+    vpTutupDetail();
+  }
+
+});
 
 /* Pagination */
 function renderVpPagination() {
