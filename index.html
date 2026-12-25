@@ -1220,6 +1220,7 @@
 </div>
 
 
+
 <!-- =====================================================
      HALAMAN 2: DAFTAR PESERTA ABSENSI
 ===================================================== -->
@@ -1235,12 +1236,31 @@
     </button>
   </div>
 
+  <!-- RINGKASAN -->
+  <div class="data-summary">
+    <div>
+      <span>Total Catatan Absensi</span>
+      <strong id="paTotal">0</strong>
+    </div>
+    <div>
+      <span>Halaman</span>
+      <strong id="paPageSummary">0 / 0</strong>
+    </div>
+    <div>
+      <span>Data Ditampilkan</span>
+      <strong id="paShowing">0</strong>
+    </div>
+  </div>
+
+  <!-- FILTER -->
   <div class="data-filter-card">
     <div class="filter-grid">
 
       <div class="filter-field filter-search">
         <label for="paSearch">Cari Peserta</label>
-        <input type="search" id="paSearch"
+        <input
+          type="search"
+          id="paSearch"
           placeholder="Nama / NIK / nomor anggota / nomor pendaftaran">
       </div>
 
@@ -1268,8 +1288,12 @@
     </div>
   </div>
 
+  <!-- TABEL -->
   <div class="data-table-card">
-    <div id="paMessage" class="table-message">Memuat data...</div>
+
+    <div id="paMessage" class="table-message">
+      Memuat data...
+    </div>
 
     <div class="table-responsive">
       <table class="data-table">
@@ -1290,12 +1314,19 @@
     </div>
 
     <div class="pagination-container">
-      <button type="button" id="paPrev" class="btn-outline">← Sebelumnya</button>
+      <button type="button" id="paPrev" class="btn-outline">
+        ← Sebelumnya
+      </button>
+
       <div id="paPagination" class="pagination-numbers"></div>
-      <button type="button" id="paNext" class="btn-outline">Berikutnya →</button>
+
+      <button type="button" id="paNext" class="btn-outline">
+        Berikutnya →
+      </button>
     </div>
 
     <div class="table-message" id="paPageInfo"></div>
+
   </div>
 </div>
 
@@ -1310,33 +1341,42 @@
       <h2>Verifikasi Absensi</h2>
       <p>Periksa catatan kehadiran dan berikan keputusan verifikasi.</p>
     </div>
+
     <button type="button" class="btn-outline" id="vaRefresh">
       ↻ Muat Ulang
     </button>
   </div>
 
-  <div class="stats-grid">
+  <!-- RINGKASAN -->
+  <div class="stats-grid va-stats-grid">
+
     <article class="stat-card">
       <span>Total Catatan</span>
       <strong id="vaTotal">0</strong>
     </article>
+
     <article class="stat-card">
-      <span>Menunggu Verifikasi</span>
+      <span>Menunggu (halaman ini)</span>
       <strong id="vaMenunggu">0</strong>
     </article>
+
     <article class="stat-card">
-      <span>Sudah Diterima</span>
+      <span>Diterima (halaman ini)</span>
       <strong id="vaDiterima">0</strong>
     </article>
+
   </div>
 
+  <!-- FILTER -->
   <div class="data-filter-card">
     <div class="filter-grid">
 
       <div class="filter-field filter-search">
         <label for="vaSearch">Cari Peserta</label>
-        <input type="search" id="vaSearch"
-          placeholder="Nama / NIK / nomor anggota">
+        <input
+          type="search"
+          id="vaSearch"
+          placeholder="Nama / NIK / nomor anggota / nomor pendaftaran">
       </div>
 
       <div class="filter-field">
@@ -1368,8 +1408,12 @@
     </div>
   </div>
 
+  <!-- TABEL -->
   <div class="data-table-card">
-    <div id="vaMessage" class="table-message">Memuat data...</div>
+
+    <div id="vaMessage" class="table-message">
+      Memuat data...
+    </div>
 
     <div class="table-responsive">
       <table class="data-table">
@@ -1389,26 +1433,38 @@
     </div>
 
     <div class="pagination-container">
-      <button type="button" id="vaPrev" class="btn-outline">← Sebelumnya</button>
+      <button type="button" id="vaPrev" class="btn-outline">
+        ← Sebelumnya
+      </button>
+
       <div id="vaPagination" class="pagination-numbers"></div>
-      <button type="button" id="vaNext" class="btn-outline">Berikutnya →</button>
+
+      <button type="button" id="vaNext" class="btn-outline">
+        Berikutnya →
+      </button>
     </div>
 
     <div class="table-message" id="vaPageInfo"></div>
+
   </div>
 
   <!-- MODAL PEMERIKSAAN -->
   <div id="vaModal" class="vp-modal" hidden>
+
     <div class="vp-modal-backdrop" id="vaBackdrop"></div>
 
     <div class="vp-modal-content">
+
       <div class="vp-modal-header">
         <div>
           <span class="eyebrow">PEMERIKSAAN VERIFIKATOR</span>
           <h2>Detail Absensi Peserta</h2>
           <p>Periksa informasi kehadiran sebelum mengambil keputusan.</p>
         </div>
-        <button type="button" class="vp-modal-close" id="vaClose">×</button>
+
+        <button type="button" class="vp-modal-close" id="vaClose">
+          ×
+        </button>
       </div>
 
       <div id="vaDetail" class="vp-detail-content">
@@ -1416,11 +1472,16 @@
       </div>
 
       <div class="vp-modal-footer">
-        <button type="button" class="btn-outline" id="vaCloseBottom">Tutup</button>
+        <button type="button" class="btn-outline" id="vaCloseBottom">
+          Tutup
+        </button>
       </div>
+
     </div>
   </div>
+
 </div>
+
           
         </section>
 
