@@ -507,7 +507,7 @@ function openPage(page) {
           abSetMessage("vaMessage", error.message, true);
         });
     }
-    
+  }
   // Tutup sidebar pada tampilan mobile
   document.getElementById("sidebar").classList.remove("show");
 }
