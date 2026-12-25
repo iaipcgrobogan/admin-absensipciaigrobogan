@@ -2375,15 +2375,14 @@ function vpNilai(row, keys) {
 
 /* Label status */
 function vpLabelStatus(status) {
-
   const nilai = String(status || "").toUpperCase();
 
-  if (nilai === "DIAJUKAN") {
+  if (nilai === "MENUNGGU") {
     return '<span class="status-badge pending">Menunggu Verifikasi</span>';
   }
 
-  if (nilai === "TERVERIFIKASI") {
-    return '<span class="status-badge open">Disetujui</span>';
+  if (nilai === "DITERIMA") {
+    return '<span class="status-badge open">Diterima</span>';
   }
 
   if (nilai === "DITOLAK") {
@@ -2582,6 +2581,7 @@ function vpFormatTanggalWaktu(value) {
   });
 }
 
+let vpCurrentDetailId = null;
 
 /* Membuat tampilan detail */
 
@@ -2621,6 +2621,8 @@ async function vpBukaDetail(index) {
     const detail = await vpAmbilDetailPeserta(
       idPendaftaran
     );
+
+    vpCurrentDetailId = detail.id_pendaftaran;
 
     // Kolom informasi yang akan ditampilkan.
     const fields = [
@@ -2781,20 +2783,123 @@ async function vpBukaDetail(index) {
 
 
     // ============================================
-    // TAMPILKAN HASIL DETAIL
-    // ============================================
+// PANEL KEPUTUSAN BENDAHARA
+// ============================================
 
-    content.innerHTML = `
-      <div class="vp-detail-grid">
-        ${detailHTML || `
-          <div class="vp-detail-item">
-            Data detail belum tersedia.
-          </div>
-        `}
+const statusSaatIni = String(
+  detail.status_verifikasi || ""
+).toUpperCase();
+
+const biayaEvent = Number(detail.biaya || 0);
+
+const adaBukti = Boolean(
+  detail.bukti_pembayaran &&
+  String(detail.bukti_pembayaran).trim()
+);
+
+let keputusanHTML = "";
+
+if (statusSaatIni === "MENUNGGU") {
+
+  const approveDisabled =
+    biayaEvent > 0 && !adaBukti;
+
+  keputusanHTML = `
+    <div class="vp-decision-box">
+
+      <div class="vp-decision-heading">
+        <h3>Keputusan Bendahara</h3>
+        <p>
+          Pastikan identitas peserta dan bukti pembayaran
+          sudah diperiksa sebelum mengambil keputusan.
+        </p>
       </div>
 
-      ${proofHTML}
-    `;
+      ${
+        approveDisabled
+          ? `
+            <div class="vp-decision-warning">
+              Bukti pembayaran belum tersedia.
+              Pendaftaran berbayar belum dapat diterima.
+            </div>
+          `
+          : ""
+      }
+
+      <div class="vp-decision-note">
+        <label for="vpDecisionNote">
+          Catatan Keputusan
+        </label>
+
+        <textarea
+          id="vpDecisionNote"
+          rows="3"
+          placeholder="Isi alasan jika pendaftaran ditolak..."
+        ></textarea>
+
+        <small>
+          Catatan wajib diisi apabila memilih Tolak Pendaftaran.
+        </small>
+      </div>
+
+      <div class="vp-decision-actions">
+
+        <button
+          type="button"
+          class="vp-btn-accept"
+          data-vp-keputusan="SETUJUI"
+          ${approveDisabled ? "disabled" : ""}>
+          ✓ Terima Pendaftaran
+        </button>
+
+        <button
+          type="button"
+          class="vp-btn-reject"
+          data-vp-keputusan="TOLAK">
+          ✕ Tolak Pendaftaran
+        </button>
+
+      </div>
+
+    </div>
+  `;
+
+} else {
+
+  keputusanHTML = `
+    <div class="vp-decision-box vp-decision-finished">
+      <h3>Pendaftaran Sudah Diproses</h3>
+      <p>
+        Status verifikasi:
+        <strong>${escapeHTML(statusSaatIni)}</strong>
+      </p>
+      ${
+        detail.catatan_verifikasi
+          ? `<p>Catatan: ${escapeHTML(detail.catatan_verifikasi)}</p>`
+          : ""
+      }
+    </div>
+  `;
+}
+
+
+// ============================================
+// TAMPILKAN DETAIL + BUKTI + KEPUTUSAN
+// ============================================
+
+content.innerHTML = `
+  <div class="vp-detail-grid">
+    ${detailHTML || `
+      <div class="vp-detail-item">
+        Data detail belum tersedia.
+      </div>
+    `}
+  </div>
+
+  ${proofHTML}
+
+  ${keputusanHTML}
+`;
 
   } catch (error) {
 
@@ -2810,6 +2915,128 @@ async function vpBukaDetail(index) {
   }
 
 }
+
+/* =====================================================
+   PROSES KEPUTUSAN BENDAHARA
+===================================================== */
+
+async function vpProsesKeputusan(keputusan) {
+
+  const content = vpElement("vpDetailContent");
+
+  const noteElement = vpElement("vpDecisionNote");
+
+  const catatan = noteElement
+    ? noteElement.value.trim()
+    : "";
+
+  // Validasi catatan penolakan
+  if (keputusan === "TOLAK" && !catatan) {
+    alert("Catatan penolakan wajib diisi.");
+    noteElement?.focus();
+    return;
+  }
+
+  const konfirmasi = keputusan === "SETUJUI"
+    ? confirm(
+        "Apakah Anda yakin menerima pendaftaran peserta ini?"
+      )
+    : confirm(
+        "Apakah Anda yakin menolak pendaftaran peserta ini?"
+      );
+
+  if (!konfirmasi) return;
+
+  const buttons = content.querySelectorAll(
+    "[data-vp-keputusan]"
+  );
+
+  buttons.forEach(button => {
+    button.disabled = true;
+  });
+
+  const message = keputusan === "SETUJUI"
+    ? "Menyimpan keputusan penerimaan..."
+    : "Menyimpan keputusan penolakan...";
+
+  const loading = document.createElement("div");
+  loading.className = "vp-decision-loading";
+  loading.textContent = message;
+
+  content.appendChild(loading);
+
+  try {
+
+    // Panggil RPC yang sudah tersedia di Supabase
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_verifikasi_bendahara",
+      {
+        p_id: vpCurrentDetailId,
+        p_keputusan: keputusan,
+        p_catatan: catatan || null
+      }
+    );
+
+    if (error) throw error;
+
+    const result = Array.isArray(data)
+      ? data[0]
+      : data;
+
+    if (!result || result.success !== true) {
+      throw new Error(
+        result?.message ||
+        "Keputusan gagal disimpan."
+      );
+    }
+
+    alert(result.message || "Keputusan berhasil disimpan.");
+
+    // Tutup modal
+    vpTutupDetail();
+
+    // Muat ulang daftar dan ringkasan
+    await loadVerifikasiPendaftaran();
+
+  } catch (error) {
+
+    console.error(
+      "Gagal menyimpan keputusan bendahara:",
+      error
+    );
+
+    alert(
+      "Gagal menyimpan keputusan:\n" +
+      (error.message || "Terjadi kesalahan.")
+    );
+
+    // Aktifkan kembali tombol jika terjadi kegagalan
+    buttons.forEach(button => {
+      button.disabled = false;
+    });
+
+    loading.remove();
+  }
+}
+
+
+/* Event tombol keputusan di dalam modal */
+
+vpElement("vpDetailContent").addEventListener(
+  "click",
+  event => {
+
+    const button = event.target.closest(
+      "[data-vp-keputusan]"
+    );
+
+    if (!button) return;
+
+    const keputusan = button.dataset.vpKeputusan;
+
+    vpProsesKeputusan(keputusan);
+  }
+);
 
 /* =====================================================
    EVENT MODAL DETAIL
@@ -2965,9 +3192,8 @@ async function loadVerifikasiPendaftaran() {
 
         vpAmbilData(null),
 
-        vpAmbilData("DIAJUKAN"),
-
-        vpAmbilData("TERVERIFIKASI")
+        vpAmbilData("MENUNGGU"),
+vpAmbilData("DITERIMA")
 
       ]);
 
