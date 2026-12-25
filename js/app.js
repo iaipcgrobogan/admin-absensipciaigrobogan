@@ -51,10 +51,10 @@ const modules = {
   },
 
   absensi: {
-    title: "Pengelolaan Absensi",
-    icon: "☑",
-    description: "Mengelola pencatatan kehadiran peserta kegiatan berdasarkan event."
-  },
+  title: "Pengelolaan Absensi",
+  icon: "☑",
+  description: "Membuat dan mengelola event, jadwal, periode, dan status absensi kegiatan."
+},
 
   pesertaAbsensi: {
     title: "Daftar Peserta Absensi",
@@ -3476,6 +3476,498 @@ function abGetResult(data) {
 
 
 /* =====================================================
+   CRUD EVENT ABSENSI - KHUSUS ADMIN
+===================================================== */
+
+const absensiEventAdminState = {
+  events: [],
+  registrationEvents: [],
+  loading: false
+};
+
+
+// Membuat kode event otomatis
+function generateAbsensiEventCode() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+
+  return "ABS-" +
+    now.getFullYear() +
+    pad(now.getMonth() + 1) +
+    pad(now.getDate()) + "-" +
+    pad(now.getHours()) +
+    pad(now.getMinutes()) +
+    pad(now.getSeconds()) +
+    String(Math.floor(Math.random() * 900) + 100);
+}
+
+
+// Menampilkan pesan form
+function showAbsensiEventMessage(message, success = false) {
+  const el = abElement("aeMessage");
+  if (!el) return;
+
+  el.textContent = message;
+  el.className = success
+    ? "message success"
+    : "message error";
+}
+
+
+// Format tanggal
+function aeFormatDate(value) {
+  if (!value) return "-";
+
+  const date = new Date(value + "T00:00:00");
+
+  if (isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+
+// Format batas waktu
+function aeFormatDateTime(value) {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (isNaN(date.getTime())) return "-";
+
+  return date.toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+
+// Reset form
+function resetAbsensiEventForm() {
+  const form = abElement("aeForm");
+  if (!form) return;
+
+  form.reset();
+
+  abElement("aeRowId").value = "";
+  abElement("aeCode").value = "";
+
+  abElement("aeStatus").value = "DITUTUP";
+
+  abElement("aeFormTitle").textContent =
+    "Buat Event Absensi Baru";
+
+  abElement("aeSaveButton").textContent =
+    "Simpan Event";
+
+  showAbsensiEventMessage("");
+}
+
+
+// Memuat event pendaftaran sebagai sumber peserta
+async function loadAbsensiRegistrationEvents() {
+  const select = abElement("aeRegistrationEvent");
+
+  select.innerHTML =
+    `<option value="">Memuat event pendaftaran...</option>`;
+
+  const { data, error } = await supabaseClient.rpc(
+    "rpc_daftar_event_pendaftaran"
+  );
+
+  if (error) throw error;
+
+  absensiEventAdminState.registrationEvents = data || [];
+
+  if (!data || data.length === 0) {
+    select.innerHTML =
+      `<option value="">Belum ada event pendaftaran</option>`;
+    return;
+  }
+
+  select.innerHTML =
+    `<option value="">Pilih event pendaftaran sumber peserta</option>` +
+    data.map(ev => `
+      <option value="${escapeHTML(ev.id)}">
+        ${escapeHTML(ev.kode_event || "-")}
+        - ${escapeHTML(ev.judul || "-")}
+        (${escapeHTML(ev.status_pendaftaran || "STATUS TIDAK DIKETAHUI")})
+      </option>
+    `).join("");
+}
+
+
+// Memuat daftar event absensi
+async function loadAbsensiManagementEvents() {
+  const tbody = abElement("aeTableBody");
+  const message = abElement("aeTableMessage");
+
+  if (!tbody) return;
+
+  tbody.innerHTML =
+    `<tr><td colspan="7">Memuat event absensi...</td></tr>`;
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("absensi_events")
+      .select(`
+        id,
+        kode_event,
+        judul,
+        pendaftaran_event_id,
+        tanggal_mulai,
+        tanggal_selesai,
+        batas_absensi,
+        status_absensi,
+        deskripsi
+      `)
+      .order("tanggal_mulai", { ascending: false });
+
+    if (error) throw error;
+
+    absensiEventAdminState.events = data || [];
+
+    const events = absensiEventAdminState.events;
+
+    // Ringkasan
+    abElement("aeTotal").textContent =
+      events.length.toLocaleString("id-ID");
+
+    abElement("aeOpen").textContent =
+      events.filter(x => x.status_absensi === "DIBUKA").length;
+
+    abElement("aeClosed").textContent =
+      events.filter(x => x.status_absensi === "DITUTUP").length;
+
+    if (!events.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" style="text-align:center;padding:30px">
+            Belum ada event absensi.
+            Silakan buat event baru.
+          </td>
+        </tr>
+      `;
+
+      message.textContent = "Belum ada event absensi.";
+      return;
+    }
+
+    tbody.innerHTML = events.map((ev, index) => {
+      const status = ev.status_absensi || "DITUTUP";
+
+      const statusClass = status === "DIBUKA"
+        ? "open"
+        : "closed";
+
+      const periode =
+        `${aeFormatDate(ev.tanggal_mulai)}<br>` +
+        `s.d. ${aeFormatDate(ev.tanggal_selesai)}`;
+
+      return `
+        <tr>
+          <td>${index + 1}</td>
+
+          <td>${escapeHTML(ev.kode_event || "-")}</td>
+
+          <td>
+            <strong>${escapeHTML(ev.judul || "-")}</strong>
+          </td>
+
+          <td>${periode}</td>
+
+          <td>${escapeHTML(aeFormatDateTime(ev.batas_absensi))}</td>
+
+          <td>
+            <span class="status-badge ${statusClass}">
+              ${escapeHTML(status)}
+            </span>
+          </td>
+
+          <td>
+            <div class="action-buttons">
+
+              <button
+                type="button"
+                class="btn-small btn-edit"
+                onclick="editAbsensiEvent('${ev.id}')"
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                class="btn-small btn-delete"
+                onclick="deleteAbsensiEvent('${ev.id}')"
+              >
+                Hapus
+              </button>
+
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    message.textContent =
+      `Menampilkan ${events.length} event absensi.`;
+
+  } catch (error) {
+    console.error("Gagal memuat event absensi:", error);
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7">
+          Gagal memuat data: ${escapeHTML(error.message)}
+        </td>
+      </tr>
+    `;
+
+    message.textContent =
+      "Gagal memuat event absensi: " + error.message;
+  }
+}
+
+
+// Simpan event baru atau perubahan event
+async function saveAbsensiEvent(event) {
+  event.preventDefault();
+
+  const button = abElement("aeSaveButton");
+
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const id =
+      abElement("aeRowId").value || null;
+
+    const kode =
+      abElement("aeCode").value.trim() ||
+      generateAbsensiEventCode();
+
+    const judul =
+      abElement("aeTitle").value.trim();
+
+    const pendaftaranEventId =
+      abElement("aeRegistrationEvent").value;
+
+    const tanggalMulai =
+      abElement("aeStart").value;
+
+    const tanggalSelesai =
+      abElement("aeEnd").value;
+
+    const batasInput =
+      abElement("aeDeadline").value;
+
+    const status =
+      abElement("aeStatus").value;
+
+    const deskripsi =
+      abElement("aeDescription").value.trim() || null;
+
+    if (
+      !judul ||
+      !pendaftaranEventId ||
+      !tanggalMulai ||
+      !tanggalSelesai
+    ) {
+      throw new Error(
+        "Nama event, sumber peserta, tanggal mulai, dan tanggal selesai wajib diisi."
+      );
+    }
+
+    if (tanggalSelesai < tanggalMulai) {
+      throw new Error(
+        "Tanggal selesai tidak boleh sebelum tanggal mulai."
+      );
+    }
+
+    const batasAbsensi = batasInput
+      ? new Date(batasInput).toISOString()
+      : null;
+
+    const payload = {
+      kode_event: kode,
+      judul,
+      pendaftaran_event_id: pendaftaranEventId,
+      tanggal_mulai: tanggalMulai,
+      tanggal_selesai: tanggalSelesai,
+      batas_absensi: batasAbsensi,
+      status_absensi: status,
+      deskripsi,
+      updated_at: new Date().toISOString()
+    };
+
+    let result;
+
+    if (id) {
+      result = await supabaseClient
+        .from("absensi_events")
+        .update(payload)
+        .eq("id", id);
+    } else {
+      result = await supabaseClient
+        .from("absensi_events")
+        .insert(payload);
+    }
+
+    if (result.error) throw result.error;
+
+    resetAbsensiEventForm();
+
+    showAbsensiEventMessage(
+      id
+        ? "Event absensi berhasil diperbarui."
+        : "Event absensi berhasil dibuat.",
+      true
+    );
+
+    await loadAbsensiManagementEvents();
+
+  } catch (error) {
+    console.error("Simpan event absensi:", error);
+
+    showAbsensiEventMessage(
+      error.message || "Gagal menyimpan event absensi."
+    );
+
+  } finally {
+    button.disabled = false;
+
+    button.textContent =
+      abElement("aeRowId").value
+        ? "Perbarui Event"
+        : "Simpan Event";
+  }
+}
+
+
+// Edit event
+function editAbsensiEvent(id) {
+  const ev = absensiEventAdminState.events.find(
+    item => item.id === id
+  );
+
+  if (!ev) {
+    alert("Event absensi tidak ditemukan.");
+    return;
+  }
+
+  abElement("aeRowId").value = ev.id;
+  abElement("aeCode").value = ev.kode_event || "";
+  abElement("aeTitle").value = ev.judul || "";
+
+  abElement("aeRegistrationEvent").value =
+    ev.pendaftaran_event_id || "";
+
+  abElement("aeStart").value =
+    ev.tanggal_mulai || "";
+
+  abElement("aeEnd").value =
+    ev.tanggal_selesai || "";
+
+  if (ev.batas_absensi) {
+    const date = new Date(ev.batas_absensi);
+
+    const localValue =
+      new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+
+    abElement("aeDeadline").value = localValue;
+  } else {
+    abElement("aeDeadline").value = "";
+  }
+
+  abElement("aeStatus").value =
+    ev.status_absensi || "DITUTUP";
+
+  abElement("aeDescription").value =
+    ev.deskripsi || "";
+
+  abElement("aeFormTitle").textContent =
+    "Edit Event Absensi";
+
+  abElement("aeSaveButton").textContent =
+    "Perbarui Event";
+
+  showAbsensiEventMessage("");
+
+  abElement("aeForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+
+// Hapus event
+async function deleteAbsensiEvent(id) {
+  const ev = absensiEventAdminState.events.find(
+    item => item.id === id
+  );
+
+  if (!ev) {
+    alert("Event absensi tidak ditemukan.");
+    return;
+  }
+
+  const confirmed = confirm(
+    `Hapus event "${ev.judul}"?\n\nTindakan ini tidak dapat dibatalkan.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { error } = await supabaseClient
+      .from("absensi_events")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+
+    alert("Event absensi berhasil dihapus.");
+
+    if (abElement("aeRowId").value === id) {
+      resetAbsensiEventForm();
+    }
+
+    await loadAbsensiManagementEvents();
+
+  } catch (error) {
+    console.error("Hapus event absensi:", error);
+
+    alert(
+      "Gagal menghapus event absensi: " + error.message
+    );
+  }
+}
+
+
+// Inisialisasi halaman pengelolaan event absensi
+async function loadAbsensiPage() {
+  try {
+    await loadAbsensiRegistrationEvents();
+    await loadAbsensiManagementEvents();
+
+  } catch (error) {
+    console.error("Inisialisasi pengelolaan absensi:", error);
+
+    showAbsensiEventMessage(
+      error.message || "Gagal memuat halaman pengelolaan absensi."
+    );
+  }
+}
+
+
+/* =====================================================
    1. MEMUAT EVENT
 ===================================================== */
 
@@ -3489,7 +3981,8 @@ async function loadAbsensiEvents() {
 
   absensiState.events = data || [];
 
-  const targets = ["abEvent", "paEvent", "vaEvent"];
+  // Hanya untuk filter halaman daftar dan verifikasi absensi.
+  const targets = ["paEvent", "vaEvent"];
 
   targets.forEach(id => {
     const select = abElement(id);
@@ -3497,12 +3990,8 @@ async function loadAbsensiEvents() {
 
     const oldValue = select.value;
 
-    const defaultText = id === "abEvent"
-      ? "Pilih Event"
-      : "Semua Event";
-
     select.innerHTML =
-      `<option value="">${defaultText}</option>` +
+      `<option value="">Semua Event</option>` +
       absensiState.events.map(event => `
         <option value="${escapeHTML(event.id)}">
           ${escapeHTML(event.kode_event || "")}
@@ -3513,7 +4002,6 @@ async function loadAbsensiEvents() {
     if (oldValue) select.value = oldValue;
   });
 }
-
 
 /* =====================================================
    2. MEMUAT PESERTA YANG SUDAH DITERIMA
@@ -3721,8 +4209,6 @@ abElement("paShowing").textContent =
       `Halaman ${absensiListState.totalPages ? absensiListState.page : 0} dari ${absensiListState.totalPages}`;
 
     renderAbsensiPagination();
-
-    await loadAbsensiSummary();
 
   } catch (error) {
     console.error("Daftar absensi:", error);
@@ -4138,43 +4624,25 @@ async function prosesKeputusanAbsensi(keputusan) {
   }
 }
 
-
 /* =====================================================
-   11. INISIALISASI HALAMAN ABSENSI
+   EVENT LISTENER PENGELOLAAN EVENT ABSENSI
 ===================================================== */
 
-async function loadAbsensiPage() {
-  try {
-    await loadAbsensiEvents();
-    await loadAbsensiParticipants();
-    await loadDaftarAbsensi();
-  } catch (error) {
-    console.error("Inisialisasi absensi:", error);
-    abSetMessage("abMessage", error.message, true);
-  }
-}
+// Simpan / perbarui event
+abElement("aeForm").addEventListener(
+  "submit",
+  saveAbsensiEvent
+);
 
-
-/* =====================================================
-   12. EVENT LISTENER ABSENSI
-===================================================== */
-
-// Form simpan
-abElement("abForm").addEventListener("submit", saveAbsensi);
-
-// Ganti event untuk memuat peserta
-abElement("abEvent").addEventListener("change", loadAbsensiParticipants);
-
-// Reset form
-abElement("abReset").addEventListener("click", () => {
-  abElement("abForm").reset();
-  abElement("abFormMessage").textContent = "";
-  abElement("abPeserta").innerHTML =
-    `<option value="">Pilih event terlebih dahulu</option>`;
+// Bersihkan form
+abElement("aeReset").addEventListener("click", () => {
+  resetAbsensiEventForm();
 });
 
-// Refresh pengelolaan absensi
-abElement("abRefresh").addEventListener("click", loadAbsensiPage);
+// Muat ulang pengelolaan event
+abElement("abRefresh").addEventListener("click", () => {
+  loadAbsensiPage();
+});
 
 // Filter daftar absensi
 abElement("paSearchButton").addEventListener("click", () => {
