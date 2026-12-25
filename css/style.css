@@ -2200,3 +2200,196 @@ footer {
     width: 100%;
   }
 }
+
+/* =====================================================
+   MODUL ABSENSI PC IAI GROBOGAN
+===================================================== */
+
+#absensiPage,
+#pesertaAbsensiPage,
+#verifikasiAbsensiPage {
+  width: 100%;
+}
+
+#absensiPage .event-form-card {
+  margin-bottom: 22px;
+}
+
+#absensiPage .stats-grid,
+#verifikasiAbsensiPage .stats-grid {
+  margin-bottom: 22px;
+}
+
+#absensiPage .data-table-card,
+#pesertaAbsensiPage .data-table-card,
+#verifikasiAbsensiPage .data-table-card {
+  margin-top: 20px;
+}
+
+#absensiPage .data-table td,
+#pesertaAbsensiPage .data-table td,
+#verifikasiAbsensiPage .data-table td {
+  vertical-align: middle;
+}
+
+#absensiPage .data-table th:first-child,
+#pesertaAbsensiPage .data-table th:first-child,
+#verifikasiAbsensiPage .data-table th:first-child,
+#absensiPage .data-table td:first-child,
+#pesertaAbsensiPage .data-table td:first-child,
+#verifikasiAbsensiPage .data-table td:first-child {
+  text-align: center;
+  width: 55px;
+}
+
+#absensiPage .form-group select,
+#absensiPage .form-group input {
+  width: 100%;
+}
+
+#absensiPage .form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+#absensiPage .message.success {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+#absensiPage .message.error {
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+#pesertaAbsensiPage .filter-grid,
+#verifikasiAbsensiPage .filter-grid {
+  align-items: end;
+}
+
+#pesertaAbsensiPage .filter-actions,
+#verifikasiAbsensiPage .filter-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#pesertaAbsensiPage .pagination-container,
+#verifikasiAbsensiPage .pagination-container {
+  margin-top: 18px;
+}
+
+#paPageInfo,
+#vaPageInfo {
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 12px;
+}
+
+#vaTableBody button {
+  white-space: nowrap;
+}
+
+.vp-decision-box {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.vp-decision-box h3 {
+  margin: 0 0 14px;
+  color: #334155;
+  font-size: 16px;
+}
+
+.vp-decision-box label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.vp-decision-box textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 85px;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+}
+
+.vp-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.vp-btn-accept,
+.vp-btn-reject {
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vp-btn-accept {
+  background: #15803d;
+}
+
+.vp-btn-accept:hover {
+  background: #166534;
+}
+
+.vp-btn-reject {
+  background: #dc2626;
+}
+
+.vp-btn-reject:hover {
+  background: #b91c1c;
+}
+
+.vp-btn-accept:disabled,
+.vp-btn-reject:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.vp-decision-finished {
+  background: #f1f5f9;
+}
+
+@media (max-width: 700px) {
+  #absensiPage .form-actions,
+  #pesertaAbsensiPage .filter-actions,
+  #verifikasiAbsensiPage .filter-actions,
+  .vp-decision-actions {
+    flex-direction: column;
+  }
+
+  #absensiPage .form-actions button,
+  #pesertaAbsensiPage .filter-actions button,
+  #verifikasiAbsensiPage .filter-actions button,
+  .vp-decision-actions button {
+    width: 100%;
+  }
+}
