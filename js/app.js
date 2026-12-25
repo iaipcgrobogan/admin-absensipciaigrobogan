@@ -455,42 +455,59 @@ function openPage(page) {
       loadMasterAnggota();
     }
 
+    
     // ==================================================
     // MODUL ABSENSI
     // ==================================================
 
-    if (page === "pesertaAbsensi") {
-  document.getElementById("pesertaAbsensiPage").hidden = false;
-  absensiListState.page = 1;
+    // 1. PENGELOLAAN ABSENSI
+    if (page === "absensi") {
+      const absensiPage = document.getElementById("absensiPage");
 
-  loadAbsensiEvents()
-    .then(() => loadDaftarAbsensi())
-    .catch(error => {
-      console.error("Gagal membuka daftar absensi:", error);
-      abSetMessage("paMessage", error.message, true);
-    });
-}
+      if (absensiPage) {
+        absensiPage.hidden = false;
+      }
 
-    if (page === "pesertaAbsensi") {
-      document.getElementById("pesertaAbsensiPage").hidden = false;
-      absensiListState.page = 1;
-      loadDaftarAbsensi();
+      // Muat event, peserta, dan data absensi
+      loadAbsensiPage();
     }
 
+    // 2. DAFTAR PESERTA ABSENSI
+    if (page === "pesertaAbsensi") {
+      const pesertaPage = document.getElementById("pesertaAbsensiPage");
+
+      if (pesertaPage) {
+        pesertaPage.hidden = false;
+      }
+
+      absensiListState.page = 1;
+
+      loadAbsensiEvents()
+        .then(() => loadDaftarAbsensi())
+        .catch(error => {
+          console.error("Gagal membuka daftar absensi:", error);
+          abSetMessage("paMessage", error.message, true);
+        });
+    }
+
+    // 3. VERIFIKASI ABSENSI
     if (page === "verifikasiAbsensi") {
-  document.getElementById("verifikasiAbsensiPage").hidden = false;
-  verifikasiAbsensiState.page = 1;
+      const verifikasiPage = document.getElementById("verifikasiAbsensiPage");
 
-  loadAbsensiEvents()
-    .then(() => loadVerifikasiAbsensi())
-    .catch(error => {
-      console.error("Gagal membuka verifikasi absensi:", error);
-      abSetMessage("vaMessage", error.message, true);
-    });
-}
+      if (verifikasiPage) {
+        verifikasiPage.hidden = false;
+      }
 
-  }
+      verifikasiAbsensiState.page = 1;
 
+      loadAbsensiEvents()
+        .then(() => loadVerifikasiAbsensi())
+        .catch(error => {
+          console.error("Gagal membuka verifikasi absensi:", error);
+          abSetMessage("vaMessage", error.message, true);
+        });
+    }
+    
   // Tutup sidebar pada tampilan mobile
   document.getElementById("sidebar").classList.remove("show");
 }
