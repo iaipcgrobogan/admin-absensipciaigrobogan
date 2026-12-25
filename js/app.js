@@ -2482,11 +2482,110 @@ function renderVerifikasiPendaftaran(rows) {
   }).join("");
 }
 
+
 /* =====================================================
-   MEMBUKA DETAIL PESERTA
+   DETAIL PESERTA + BUKTI PEMBAYARAN STORAGE
+   Menggunakan RPC:
+   rpc_detail_peserta_pendaftaran
 ===================================================== */
 
-function vpBukaDetail(index) {
+/* Membuat URL sementara untuk file private Storage */
+
+async function vpBuatSignedUrl(pathFile) {
+
+  if (!pathFile) return null;
+
+  let filePath = String(pathFile).trim();
+
+  // Mendukung path Storage maupun URL Storage lama.
+  if (/^https?:\/\//i.test(filePath)) {
+
+    const url = new URL(filePath);
+
+    const marker = "/storage/v1/object/";
+    const posisi = url.pathname.indexOf(marker);
+
+    if (posisi === -1) {
+      throw new Error("URL bukti pembayaran bukan URL Storage.");
+    }
+
+    let bagian = url.pathname.substring(
+      posisi + marker.length
+    );
+
+    bagian = bagian.replace(/^(sign|public|authenticated)\//, "");
+
+    const prefix = "bukti-pembayaran/";
+
+    if (!bagian.startsWith(prefix)) {
+      throw new Error("File tidak berada di bucket bukti-pembayaran.");
+    }
+
+    filePath = decodeURIComponent(
+      bagian.substring(prefix.length)
+    );
+  }
+
+  const { data, error } = await supabaseClient.storage
+    .from("bukti-pembayaran")
+    .createSignedUrl(filePath, 300);
+
+  if (error) throw error;
+
+  return data.signedUrl;
+}
+
+
+/* Memuat detail lengkap dari RPC */
+
+async function vpAmbilDetailPeserta(idPendaftaran) {
+
+  const { data, error } = await supabaseClient.rpc(
+    "rpc_detail_peserta_pendaftaran",
+    {
+      p_pendaftaran_id: idPendaftaran
+    }
+  );
+
+  if (error) throw error;
+
+  const result = Array.isArray(data) ? data[0] : data;
+
+  if (!result || result.success !== true || !result.data) {
+    throw new Error(
+      result?.message || "Detail peserta tidak ditemukan."
+    );
+  }
+
+  return result.data;
+}
+
+
+/* Format tanggal dan waktu */
+
+function vpFormatTanggalWaktu(value) {
+
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (isNaN(date.getTime())) {
+    return escapeHTML(value);
+  }
+
+  return date.toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+
+/* Membuat tampilan detail */
+
+async function vpBukaDetail(index) {
 
   const row = vpCurrentRows[index];
 
@@ -2495,155 +2594,177 @@ function vpBukaDetail(index) {
   const modal = vpElement("vpDetailModal");
   const content = vpElement("vpDetailContent");
 
-  const labels = {
-    id: "ID Pendaftaran",
-    nama: "Nama Peserta",
-    nama_lengkap: "Nama Peserta",
-    nik: "NIK",
-    kta: "Nomor KTA",
-    no_kta: "Nomor KTA",
-    email: "Email",
-    nomor_hp: "Nomor HP",
-    no_hp: "Nomor HP",
-    instansi: "Instansi",
-    asal_pc: "Asal PC",
-    judul_event: "Nama Kegiatan",
-    nama_event: "Nama Kegiatan",
-    kode_event: "Kode Event",
-    tanggal_daftar: "Tanggal Daftar",
-    created_at: "Waktu Pendaftaran",
-    biaya: "Biaya Pendaftaran",
-    status_pembayaran: "Status Pembayaran",
-    status_verifikasi: "Status Verifikasi",
-    keterangan: "Keterangan"
-  };
+  // Tampilkan modal dan indikator pemuatan.
+  modal.hidden = false;
 
-  const detailKeys = [
-    "nama",
-    "nama_lengkap",
-    "nik",
-    "kta",
-    "no_kta",
-    "email",
-    "nomor_hp",
-    "no_hp",
-    "instansi",
-    "asal_pc",
-    "judul_event",
-    "nama_event",
-    "kode_event",
-    "tanggal_daftar",
-    "created_at",
-    "biaya",
-    "status_pembayaran",
-    "status_verifikasi",
-    "keterangan"
-  ];
+  content.innerHTML = `
+    <div class="vp-proof-empty">
+      Mengambil detail peserta dan memeriksa bukti pembayaran...
+    </div>
+  `;
 
-  const shown = new Set();
+  try {
 
-  const detailHTML = detailKeys.map(key => {
+    // ID berasal dari baris RPC daftar peserta.
+    const idPendaftaran = vpNilai(row, [
+      "id",
+      "id_pendaftaran"
+    ]);
 
-    if (
-      shown.has(key) ||
-      row[key] === undefined ||
-      row[key] === null ||
-      row[key] === ""
-    ) {
-      return "";
+    if (!idPendaftaran) {
+      throw new Error(
+        "ID pendaftaran tidak ditemukan pada data peserta."
+      );
     }
 
-    shown.add(key);
+    // Ambil data lengkap dari RPC detail.
+    const detail = await vpAmbilDetailPeserta(
+      idPendaftaran
+    );
 
-    let value = row[key];
+    // Kolom informasi yang akan ditampilkan.
+    const fields = [
+      ["nomor_pendaftaran", "Nomor Pendaftaran"],
+      ["nama", "Nama Peserta"],
+      ["nomor_anggota", "Nomor Anggota / KTA"],
+      ["nik", "NIK"],
+      ["email", "Email"],
+      ["no_hp", "Nomor HP"],
+      ["asal_pc", "Asal PC"],
+      ["instansi", "Instansi"],
+      ["kode_event", "Kode Event"],
+      ["nama_event", "Nama Kegiatan"],
+      ["tanggal_mulai", "Tanggal Mulai Kegiatan"],
+      ["tanggal_selesai", "Tanggal Selesai Kegiatan"],
+      ["biaya", "Biaya Pendaftaran"],
+      ["status_pembayaran", "Status Pembayaran"],
+      ["status_verifikasi", "Status Verifikasi"],
+      ["catatan_verifikasi", "Catatan Verifikasi"],
+      ["verified_at", "Waktu Verifikasi"],
+      ["created_at", "Waktu Pendaftaran"]
+    ];
 
-    if (key === "biaya") {
-      value = vpFormatBiaya(value);
-    } else if (
-      key === "created_at" ||
-      key === "tanggal_daftar"
-    ) {
-      value = vpFormatTanggal(value);
-    } else if (typeof value === "object") {
-      value = JSON.stringify(value);
-    }
+    const detailHTML = fields.map(([key, label]) => {
 
-    const full = [
-      "judul_event",
-      "nama_event",
-      "keterangan"
-    ].includes(key) ? "full" : "";
+      const value = detail[key];
 
-    return `
-      <div class="vp-detail-item ${full}">
-        <span>${labels[key] || key}</span>
-        <strong>${escapeHTML(String(value))}</strong>
-      </div>
-    `;
+      if (
+        value === null ||
+        value === undefined ||
+        value === ""
+      ) {
+        return "";
+      }
 
-  }).join("");
+      let formatted = value;
 
-  /* Cari kolom bukti pembayaran */
-  const proof = vpNilai(row, [
-    "bukti_pembayaran",
-    "url_bukti_pembayaran",
-    "file_bukti_pembayaran",
-    "bukti_transfer",
-    "payment_proof"
-  ]);
+      if (key === "biaya") {
+        formatted = vpFormatBiaya(value);
+      }
 
-  let proofHTML = "";
+      if (
+        key === "created_at" ||
+        key === "verified_at"
+      ) {
+        formatted = vpFormatTanggalWaktu(value);
+      }
 
-  if (proof) {
+      if (
+        key === "tanggal_mulai" ||
+        key === "tanggal_selesai"
+      ) {
+        formatted = vpFormatTanggal(value);
+      }
 
-    const proofURL = String(proof).trim();
-
-    const safeURL = (() => {
-      try {
-        const url = new URL(proofURL);
-
-        if (
-          url.protocol === "https:" ||
-          url.protocol === "http:"
-        ) {
-          return url.href;
-        }
-
-      } catch (error) {}
-
-      return null;
-    })();
-
-    if (safeURL) {
-
-      const isImage = /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i
-        .test(safeURL);
-
-      proofHTML = `
-        <div class="vp-proof-box">
-          <h3>Bukti Pembayaran</h3>
-
-          ${
-            isImage
-              ? `<img
-                   src="${escapeHTML(safeURL)}"
-                   class="vp-proof-image"
-                   alt="Bukti pembayaran peserta"
-                   loading="lazy">`
-              : `<div class="vp-proof-empty">
-                   File bukti tersedia. Silakan buka untuk memeriksa.
-                 </div>`
-          }
-
-          <a
-            href="${escapeHTML(safeURL)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="vp-proof-link">
-            Buka Bukti Pembayaran
-          </a>
+      return `
+        <div class="vp-detail-item">
+          <span>${escapeHTML(label)}</span>
+          <strong>${escapeHTML(String(formatted))}</strong>
         </div>
       `;
+
+    }).join("");
+
+
+    // ============================================
+    // BUKTI PEMBAYARAN
+    // ============================================
+
+    const proof = detail.bukti_pembayaran;
+
+    let proofHTML = "";
+
+    if (proof) {
+
+      try {
+
+        const signedUrl = await vpBuatSignedUrl(proof);
+
+        const isImage =
+          /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(
+            new URL(signedUrl).pathname
+          );
+
+        const isPDF =
+          /\.pdf(\?.*)?$/i.test(
+            new URL(signedUrl).pathname
+          );
+
+        proofHTML = `
+          <div class="vp-proof-box">
+
+            <h3>Bukti Pembayaran</h3>
+
+            ${
+              isImage
+                ? `
+                  <img
+                    src="${escapeHTML(signedUrl)}"
+                    class="vp-proof-image"
+                    alt="Bukti pembayaran peserta">
+                `
+                : `
+                  <div class="vp-proof-empty">
+                    ${
+                      isPDF
+                        ? "Dokumen PDF tersedia."
+                        : "File bukti pembayaran tersedia."
+                    }
+                    Silakan buka untuk pemeriksaan.
+                  </div>
+                `
+            }
+
+            <a
+              href="${escapeHTML(signedUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="vp-proof-link">
+              Buka Bukti Pembayaran
+            </a>
+
+            <p style="font-size:11px;color:#718096;margin-top:10px">
+              Tautan keamanan berlaku selama 5 menit.
+            </p>
+
+          </div>
+        `;
+
+      } catch (error) {
+
+        console.error("Gagal membuka bukti:", error);
+
+        proofHTML = `
+          <div class="vp-proof-box">
+            <h3>Bukti Pembayaran</h3>
+            <div class="vp-proof-empty">
+              File tercatat, tetapi belum dapat dibuka:
+              ${escapeHTML(error.message)}
+            </div>
+          </div>
+        `;
+
+      }
 
     } else {
 
@@ -2651,41 +2772,43 @@ function vpBukaDetail(index) {
         <div class="vp-proof-box">
           <h3>Bukti Pembayaran</h3>
           <div class="vp-proof-empty">
-            Data bukti tersedia, tetapi format tautannya
-            bukan URL HTTP/HTTPS yang dapat dibuka.
+            Peserta belum mengunggah bukti pembayaran.
           </div>
         </div>
       `;
 
     }
 
-  } else {
 
-    proofHTML = `
-      <div class="vp-proof-box">
-        <h3>Bukti Pembayaran</h3>
-        <div class="vp-proof-empty">
-          Belum ditemukan kolom bukti pembayaran
-          pada data yang diterima.
-        </div>
+    // ============================================
+    // TAMPILKAN HASIL DETAIL
+    // ============================================
+
+    content.innerHTML = `
+      <div class="vp-detail-grid">
+        ${detailHTML || `
+          <div class="vp-detail-item">
+            Data detail belum tersedia.
+          </div>
+        `}
+      </div>
+
+      ${proofHTML}
+    `;
+
+  } catch (error) {
+
+    console.error("Gagal membuka detail peserta:", error);
+
+    content.innerHTML = `
+      <div class="vp-proof-empty">
+        <strong>Gagal mengambil detail peserta.</strong>
+        <p>${escapeHTML(error.message)}</p>
       </div>
     `;
 
   }
 
-  content.innerHTML = `
-    <div class="vp-detail-grid">
-      ${detailHTML || `
-        <div class="vp-detail-item full">
-          Data detail belum tersedia.
-        </div>
-      `}
-    </div>
-
-    ${proofHTML}
-  `;
-
-  modal.hidden = false;
 }
 
 /* =====================================================
