@@ -1098,127 +1098,196 @@
 
 </div>
 
-          <!-- =====================================================
-     HALAMAN 1: PENGELOLAAN ABSENSI
+          
+<!-- =====================================================
+     HALAMAN 1: PENGELOLAAN EVENT ABSENSI OLEH ADMIN
 ===================================================== -->
+
 <div id="absensiPage" class="data-page" hidden>
 
   <div class="data-toolbar">
     <div>
-      <h2>Pengelolaan Absensi</h2>
-      <p>Catat kehadiran peserta kegiatan yang sudah diterima bendahara.</p>
+      <h2>Pengelolaan Event Absensi</h2>
+      <p>
+        Buat dan kelola jadwal absensi kegiatan PC IAI Grobogan.
+      </p>
     </div>
-    <button type="button" class="btn-outline" id="abRefresh">↻ Muat Ulang</button>
+
+    <button type="button" class="btn-outline" id="abRefresh">
+      ↻ Muat Ulang
+    </button>
   </div>
 
+  <!-- RINGKASAN EVENT ABSENSI -->
   <div class="stats-grid">
     <article class="stat-card">
-      <span>Total Catatan Absensi</span>
-      <strong id="abTotal">0</strong>
+      <span>Total Event Absensi</span>
+      <strong id="aeTotal">0</strong>
     </article>
+
     <article class="stat-card">
-      <span>Menunggu Verifikasi</span>
-      <strong id="abMenunggu">0</strong>
+      <span>Event Dibuka</span>
+      <strong id="aeOpen">0</strong>
     </article>
+
     <article class="stat-card">
-      <span>Sudah Diterima</span>
-      <strong id="abDiterima">0</strong>
+      <span>Event Ditutup</span>
+      <strong id="aeClosed">0</strong>
     </article>
   </div>
 
+  <!-- FORM PENGATURAN EVENT -->
   <div class="event-form-card">
-    <h3 id="abFormTitle">Tambah Catatan Kehadiran</h3>
+
+    <h3 id="aeFormTitle">Buat Event Absensi Baru</h3>
+
     <p class="form-description">
-      Pilih event dan peserta, kemudian isi status kehadiran.
+      Isi informasi kegiatan dan tentukan periode pelaksanaan absensi.
     </p>
 
-    <form id="abForm">
+    <form id="aeForm">
+
+      <input type="hidden" id="aeRowId">
+
       <div class="form-grid">
 
         <div class="form-group">
-          <label for="abEvent">Event Kegiatan *</label>
-          <select id="abEvent" required>
-            <option value="">Memuat event...</option>
+          <label for="aeCode">Kode Event</label>
+          <input
+            type="text"
+            id="aeCode"
+            placeholder="Dibuat otomatis"
+            readonly
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="aeTitle">Nama Event *</label>
+          <input
+            type="text"
+            id="aeTitle"
+            placeholder="Masukkan nama kegiatan"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="aeStart">Tanggal Mulai *</label>
+          <input type="date" id="aeStart" required>
+        </div>
+
+        <div class="form-group">
+          <label for="aeEnd">Tanggal Selesai *</label>
+          <input type="date" id="aeEnd" required>
+        </div>
+
+        <div class="form-group">
+          <label for="aeDeadline">Batas Absensi</label>
+          <input type="datetime-local" id="aeDeadline">
+        </div>
+
+        <div class="form-group">
+          <label for="aeStatus">Status Absensi *</label>
+          <select id="aeStatus" required>
+            <option value="DITUTUP">DITUTUP</option>
+            <option value="DIBUKA">DIBUKA</option>
           </select>
         </div>
 
-        <div class="form-group">
-          <label for="abTanggal">Tanggal Absensi *</label>
-          <input type="date" id="abTanggal" required>
-        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="aeRegistrationEvent">
+            Event Pendaftaran Sumber Peserta *
+          </label>
 
-        <div class="form-group">
-          <label for="abPeserta">Peserta Diterima Bendahara *</label>
-          <select id="abPeserta" required>
-            <option value="">Pilih event terlebih dahulu</option>
+          <select id="aeRegistrationEvent" required>
+            <option value="">Memuat event pendaftaran...</option>
           </select>
+
+          <small style="display:block;margin-top:7px;color:#626b78;">
+            Peserta yang dapat mengikuti absensi akan diambil dari
+            event pendaftaran ini, khusus peserta yang sudah diterima
+            bendahara.
+          </small>
         </div>
 
-        <div class="form-group">
-          <label for="abStatus">Status Kehadiran *</label>
-          <select id="abStatus" required>
-            <option value="HADIR">HADIR</option>
-            <option value="IZIN">IZIN</option>
-            <option value="SAKIT">SAKIT</option>
-            <option value="TIDAK_HADIR">TIDAK HADIR</option>
-          </select>
-        </div>
+      </div>
 
-        <div class="form-group">
-          <label for="abJam">Jam Masuk</label>
-          <input type="time" id="abJam">
-        </div>
-
-        <div class="form-group">
-          <label for="abKeterangan">Keterangan</label>
-          <input type="text" id="abKeterangan"
-            placeholder="Opsional, misalnya alasan izin atau sakit">
-        </div>
-
+      <div class="form-group" style="margin-top:16px;">
+        <label for="aeDescription">Deskripsi Kegiatan</label>
+        <textarea
+          id="aeDescription"
+          rows="3"
+          placeholder="Keterangan kegiatan (opsional)"
+        ></textarea>
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn-primary" id="abSave">
-          Simpan Absensi
+
+        <button
+          type="submit"
+          class="btn-primary"
+          id="aeSaveButton"
+        >
+          Simpan Event
         </button>
-        <button type="button" class="btn-outline" id="abReset">
-          Bersihkan Form
+
+        <button
+          type="button"
+          class="btn-outline"
+          id="aeReset"
+        >
+          Bersihkan
         </button>
+
       </div>
 
-      <div id="abFormMessage" class="message"></div>
+      <div id="aeMessage" class="message"></div>
+
     </form>
   </div>
 
+  <!-- DAFTAR EVENT ABSENSI -->
   <div class="data-table-card">
+
     <div class="event-list-heading">
       <div>
-        <h3>Catatan Absensi Terbaru</h3>
-        <p>Daftar catatan kehadiran yang sudah dimasukkan.</p>
+        <h3>Daftar Event Absensi</h3>
+        <p>Kelola event yang telah dibuat oleh administrator.</p>
       </div>
     </div>
 
-    <div id="abMessage" class="table-message">Memuat data...</div>
+    <div id="aeTableMessage" class="table-message">
+      Memuat daftar event absensi...
+    </div>
 
     <div class="table-responsive">
+
       <table class="data-table">
+
         <thead>
           <tr>
             <th>No.</th>
-            <th>Nama Peserta</th>
-            <th>Event</th>
-            <th>Tanggal</th>
-            <th>Jam</th>
-            <th>Kehadiran</th>
-            <th>Verifikasi</th>
+            <th>Kode Event</th>
+            <th>Nama Event</th>
+            <th>Periode Kegiatan</th>
+            <th>Batas Absensi</th>
+            <th>Status</th>
+            <th>Aksi</th>
           </tr>
         </thead>
-        <tbody id="abTableBody"></tbody>
+
+        <tbody id="aeTableBody">
+          <tr>
+            <td colspan="7">Memuat data...</td>
+          </tr>
+        </tbody>
+
       </table>
+
     </div>
   </div>
-</div>
 
+</div>
 
 
 <!-- =====================================================
