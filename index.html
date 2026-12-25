@@ -1097,6 +1097,330 @@
   </div>
 
 </div>
+
+          <!-- =====================================================
+     HALAMAN 1: PENGELOLAAN ABSENSI
+===================================================== -->
+<div id="absensiPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Pengelolaan Absensi</h2>
+      <p>Catat kehadiran peserta kegiatan yang sudah diterima bendahara.</p>
+    </div>
+    <button type="button" class="btn-outline" id="abRefresh">↻ Muat Ulang</button>
+  </div>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <span>Total Catatan Absensi</span>
+      <strong id="abTotal">0</strong>
+    </article>
+    <article class="stat-card">
+      <span>Menunggu Verifikasi</span>
+      <strong id="abMenunggu">0</strong>
+    </article>
+    <article class="stat-card">
+      <span>Sudah Diterima</span>
+      <strong id="abDiterima">0</strong>
+    </article>
+  </div>
+
+  <div class="event-form-card">
+    <h3 id="abFormTitle">Tambah Catatan Kehadiran</h3>
+    <p class="form-description">
+      Pilih event dan peserta, kemudian isi status kehadiran.
+    </p>
+
+    <form id="abForm">
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="abEvent">Event Kegiatan *</label>
+          <select id="abEvent" required>
+            <option value="">Memuat event...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="abTanggal">Tanggal Absensi *</label>
+          <input type="date" id="abTanggal" required>
+        </div>
+
+        <div class="form-group">
+          <label for="abPeserta">Peserta Diterima Bendahara *</label>
+          <select id="abPeserta" required>
+            <option value="">Pilih event terlebih dahulu</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="abStatus">Status Kehadiran *</label>
+          <select id="abStatus" required>
+            <option value="HADIR">HADIR</option>
+            <option value="IZIN">IZIN</option>
+            <option value="SAKIT">SAKIT</option>
+            <option value="TIDAK_HADIR">TIDAK HADIR</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="abJam">Jam Masuk</label>
+          <input type="time" id="abJam">
+        </div>
+
+        <div class="form-group">
+          <label for="abKeterangan">Keterangan</label>
+          <input type="text" id="abKeterangan"
+            placeholder="Opsional, misalnya alasan izin atau sakit">
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" id="abSave">
+          Simpan Absensi
+        </button>
+        <button type="button" class="btn-outline" id="abReset">
+          Bersihkan Form
+        </button>
+      </div>
+
+      <div id="abFormMessage" class="message"></div>
+    </form>
+  </div>
+
+  <div class="data-table-card">
+    <div class="event-list-heading">
+      <div>
+        <h3>Catatan Absensi Terbaru</h3>
+        <p>Daftar catatan kehadiran yang sudah dimasukkan.</p>
+      </div>
+    </div>
+
+    <div id="abMessage" class="table-message">Memuat data...</div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nama Peserta</th>
+            <th>Event</th>
+            <th>Tanggal</th>
+            <th>Jam</th>
+            <th>Kehadiran</th>
+            <th>Verifikasi</th>
+          </tr>
+        </thead>
+        <tbody id="abTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- =====================================================
+     HALAMAN 2: DAFTAR PESERTA ABSENSI
+===================================================== -->
+<div id="pesertaAbsensiPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Daftar Peserta Absensi</h2>
+      <p>Seluruh catatan kehadiran peserta kegiatan PC IAI Grobogan.</p>
+    </div>
+    <button type="button" class="btn-outline" id="paRefresh">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <div class="data-filter-card">
+    <div class="filter-grid">
+
+      <div class="filter-field filter-search">
+        <label for="paSearch">Cari Peserta</label>
+        <input type="search" id="paSearch"
+          placeholder="Nama / NIK / nomor anggota / nomor pendaftaran">
+      </div>
+
+      <div class="filter-field">
+        <label for="paEvent">Event</label>
+        <select id="paEvent">
+          <option value="">Semua Event</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="paTanggal">Tanggal Absensi</label>
+        <input type="date" id="paTanggal">
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" class="btn-primary" id="paSearchButton">
+          Cari Data
+        </button>
+        <button type="button" class="btn-outline" id="paReset">
+          Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="data-table-card">
+    <div id="paMessage" class="table-message">Memuat data...</div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nomor Pendaftaran</th>
+            <th>Nama Peserta</th>
+            <th>Event</th>
+            <th>Tanggal</th>
+            <th>Jam Masuk</th>
+            <th>Kehadiran</th>
+            <th>Status Verifikasi</th>
+          </tr>
+        </thead>
+        <tbody id="paTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination-container">
+      <button type="button" id="paPrev" class="btn-outline">← Sebelumnya</button>
+      <div id="paPagination" class="pagination-numbers"></div>
+      <button type="button" id="paNext" class="btn-outline">Berikutnya →</button>
+    </div>
+
+    <div class="table-message" id="paPageInfo"></div>
+  </div>
+</div>
+
+
+<!-- =====================================================
+     HALAMAN 3: VERIFIKASI ABSENSI
+===================================================== -->
+<div id="verifikasiAbsensiPage" class="data-page" hidden>
+
+  <div class="data-toolbar">
+    <div>
+      <h2>Verifikasi Absensi</h2>
+      <p>Periksa catatan kehadiran dan berikan keputusan verifikasi.</p>
+    </div>
+    <button type="button" class="btn-outline" id="vaRefresh">
+      ↻ Muat Ulang
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <span>Total Catatan</span>
+      <strong id="vaTotal">0</strong>
+    </article>
+    <article class="stat-card">
+      <span>Menunggu Verifikasi</span>
+      <strong id="vaMenunggu">0</strong>
+    </article>
+    <article class="stat-card">
+      <span>Sudah Diterima</span>
+      <strong id="vaDiterima">0</strong>
+    </article>
+  </div>
+
+  <div class="data-filter-card">
+    <div class="filter-grid">
+
+      <div class="filter-field filter-search">
+        <label for="vaSearch">Cari Peserta</label>
+        <input type="search" id="vaSearch"
+          placeholder="Nama / NIK / nomor anggota">
+      </div>
+
+      <div class="filter-field">
+        <label for="vaEvent">Event</label>
+        <select id="vaEvent">
+          <option value="">Semua Event</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="vaStatus">Status Verifikasi</label>
+        <select id="vaStatus">
+          <option value="">Semua Status</option>
+          <option value="MENUNGGU">Menunggu</option>
+          <option value="DITERIMA">Diterima</option>
+          <option value="DITOLAK">Ditolak</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" class="btn-primary" id="vaSearchButton">
+          Cari Data
+        </button>
+        <button type="button" class="btn-outline" id="vaReset">
+          Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="data-table-card">
+    <div id="vaMessage" class="table-message">Memuat data...</div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nama Peserta</th>
+            <th>Event</th>
+            <th>Tanggal</th>
+            <th>Kehadiran</th>
+            <th>Status Verifikasi</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="vaTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination-container">
+      <button type="button" id="vaPrev" class="btn-outline">← Sebelumnya</button>
+      <div id="vaPagination" class="pagination-numbers"></div>
+      <button type="button" id="vaNext" class="btn-outline">Berikutnya →</button>
+    </div>
+
+    <div class="table-message" id="vaPageInfo"></div>
+  </div>
+
+  <!-- MODAL PEMERIKSAAN -->
+  <div id="vaModal" class="vp-modal" hidden>
+    <div class="vp-modal-backdrop" id="vaBackdrop"></div>
+
+    <div class="vp-modal-content">
+      <div class="vp-modal-header">
+        <div>
+          <span class="eyebrow">PEMERIKSAAN VERIFIKATOR</span>
+          <h2>Detail Absensi Peserta</h2>
+          <p>Periksa informasi kehadiran sebelum mengambil keputusan.</p>
+        </div>
+        <button type="button" class="vp-modal-close" id="vaClose">×</button>
+      </div>
+
+      <div id="vaDetail" class="vp-detail-content">
+        Memuat detail absensi...
+      </div>
+
+      <div class="vp-modal-footer">
+        <button type="button" class="btn-outline" id="vaCloseBottom">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
           
         </section>
 
