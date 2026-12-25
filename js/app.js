@@ -459,10 +459,17 @@ function openPage(page) {
     // MODUL ABSENSI
     // ==================================================
 
-    if (page === "absensi") {
-      document.getElementById("absensiPage").hidden = false;
-      loadAbsensiPage();
-    }
+    if (page === "pesertaAbsensi") {
+  document.getElementById("pesertaAbsensiPage").hidden = false;
+  absensiListState.page = 1;
+
+  loadAbsensiEvents()
+    .then(() => loadDaftarAbsensi())
+    .catch(error => {
+      console.error("Gagal membuka daftar absensi:", error);
+      abSetMessage("paMessage", error.message, true);
+    });
+}
 
     if (page === "pesertaAbsensi") {
       document.getElementById("pesertaAbsensiPage").hidden = false;
@@ -471,10 +478,16 @@ function openPage(page) {
     }
 
     if (page === "verifikasiAbsensi") {
-      document.getElementById("verifikasiAbsensiPage").hidden = false;
-      verifikasiAbsensiState.page = 1;
-      loadVerifikasiAbsensi();
-    }
+  document.getElementById("verifikasiAbsensiPage").hidden = false;
+  verifikasiAbsensiState.page = 1;
+
+  loadAbsensiEvents()
+    .then(() => loadVerifikasiAbsensi())
+    .catch(error => {
+      console.error("Gagal membuka verifikasi absensi:", error);
+      abSetMessage("vaMessage", error.message, true);
+    });
+}
 
   }
 
@@ -3655,6 +3668,17 @@ async function loadDaftarAbsensi() {
     absensiListState.total = Number(result?.total || 0);
     absensiListState.page = Number(result?.page || 1);
     absensiListState.totalPages = Number(result?.total_pages || 0);
+    
+// Perbarui kartu ringkasan daftar absensi
+abElement("paTotal").textContent =
+  absensiListState.total.toLocaleString("id-ID");
+
+abElement("paPageSummary").textContent =
+  `${absensiListState.totalPages ? absensiListState.page : 0} / ${absensiListState.totalPages}`;
+
+abElement("paShowing").textContent =
+  rows.length.toLocaleString("id-ID");
+
 
     body.innerHTML = rows.map((row, index) => `
       <tr>
@@ -3849,12 +3873,15 @@ async function loadVerifikasiAbsensi() {
     abElement("vaTotal").textContent =
       Number(result?.total || 0).toLocaleString("id-ID");
 
-    // Hitung ringkasan pada data yang sedang ditampilkan.
-    abElement("vaMenunggu").textContent =
-      rows.filter(x => x.status_verifikasi === "MENUNGGU").length;
+    
+// Ringkasan status pada halaman yang sedang ditampilkan
+abElement("vaMenunggu").textContent =
+  rows.filter(x => x.status_verifikasi === "MENUNGGU")
+      .length.toLocaleString("id-ID");
 
-    abElement("vaDiterima").textContent =
-      rows.filter(x => x.status_verifikasi === "DITERIMA").length;
+abElement("vaDiterima").textContent =
+  rows.filter(x => x.status_verifikasi === "DITERIMA")
+      .length.toLocaleString("id-ID");
 
     renderVerifikasiAbsensiPagination();
 
