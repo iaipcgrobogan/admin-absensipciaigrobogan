@@ -366,7 +366,10 @@ function openPage(page) {
   "pendaftaranManagement",
   "pesertaPendaftarPage",
   "masterAnggotaPage",
-  "verifikasiPendaftaranPage"
+  "verifikasiPendaftaranPage",
+  "absensiPage",
+  "pesertaAbsensiPage",
+  "verifikasiAbsensiPage"
 ];
   
   if (page === "dashboard") {
@@ -439,6 +442,27 @@ if (page === "verifikasiPendaftaran") {
   }
 
   document.getElementById("sidebar").classList.remove("show");
+}
+
+// =====================================================
+// MODUL ABSENSI
+// =====================================================
+
+if (page === "absensi") {
+  document.getElementById("absensiPage").hidden = false;
+  loadAbsensiPage();
+}
+
+if (page === "pesertaAbsensi") {
+  document.getElementById("pesertaAbsensiPage").hidden = false;
+  absensiListState.page = 1;
+  loadDaftarAbsensi();
+}
+
+if (page === "verifikasiAbsensi") {
+  document.getElementById("verifikasiAbsensiPage").hidden = false;
+  verifikasiAbsensiState.page = 1;
+  loadVerifikasiAbsensi();
 }
 
 // ======================================================
@@ -3306,3 +3330,890 @@ vpElement("vpNext").addEventListener("click", () => {
   }
 
 });
+
+/* =====================================================
+   MODUL ABSENSI PC IAI GROBOGAN
+   RPC:
+   - rpc_simpan_absensi_admin
+   - rpc_daftar_absensi_admin
+   - rpc_verifikasi_absensi
+   - rpc_daftar_verifikasi_absensi
+===================================================== */
+
+const absensiState = {
+  events: [],
+  participants: [],
+  loading: false
+};
+
+const absensiListState = {
+  page: 1,
+  pageSize: 10,
+  total: 0,
+  totalPages: 0,
+  loading: false
+};
+
+const verifikasiAbsensiState = {
+  page: 1,
+  pageSize: 10,
+  total: 0,
+  totalPages: 0,
+  loading: false,
+  rows: [],
+  selected: null
+};
+
+function abElement(id) {
+  return document.getElementById(id);
+}
+
+function abFormatTanggal(value) {
+  if (!value) return "-";
+  const d = new Date(value + "T00:00:00");
+  if (isNaN(d.getTime())) return escapeHTML(value);
+
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+function abStatusKehadiran(value) {
+  const status = String(value || "").toUpperCase();
+
+  const map = {
+    HADIR: ["Hadir", "open"],
+    IZIN: ["Izin", "pending"],
+    SAKIT: ["Sakit", "pending"],
+    TIDAK_HADIR: ["Tidak Hadir", "closed"]
+  };
+
+  const item = map[status];
+
+  return item
+    ? `<span class="status-badge ${item[1]}">${item[0]}</span>`
+    : escapeHTML(value || "-");
+}
+
+function abStatusVerifikasi(value) {
+  const status = String(value || "").toUpperCase();
+
+  const map = {
+    MENUNGGU: ["Menunggu", "pending"],
+    DITERIMA: ["Diterima", "open"],
+    DITOLAK: ["Ditolak", "closed"]
+  };
+
+  const item = map[status];
+
+  return item
+    ? `<span class="status-badge ${item[1]}">${item[0]}</span>`
+    : escapeHTML(value || "-");
+}
+
+function abSetMessage(id, message, error = false) {
+  const el = abElement(id);
+  if (!el) return;
+
+  el.textContent = message;
+  el.className = error
+    ? "table-message error"
+    : "table-message";
+}
+
+function abGetResult(data) {
+  return Array.isArray(data) ? data[0] : data;
+}
+
+
+/* =====================================================
+   1. MEMUAT EVENT
+===================================================== */
+
+async function loadAbsensiEvents() {
+  const { data, error } = await supabaseClient
+    .from("pendaftaran_events")
+    .select("id, kode_event, judul, tanggal_mulai, tanggal_selesai")
+    .order("tanggal_mulai", { ascending: false });
+
+  if (error) throw error;
+
+  absensiState.events = data || [];
+
+  const targets = ["abEvent", "paEvent", "vaEvent"];
+
+  targets.forEach(id => {
+    const select = abElement(id);
+    if (!select) return;
+
+    const oldValue = select.value;
+
+    const defaultText = id === "abEvent"
+      ? "Pilih Event"
+      : "Semua Event";
+
+    select.innerHTML =
+      `<option value="">${defaultText}</option>` +
+      absensiState.events.map(event => `
+        <option value="${escapeHTML(event.id)}">
+          ${escapeHTML(event.kode_event || "")}
+          - ${escapeHTML(event.judul || "")}
+        </option>
+      `).join("");
+
+    if (oldValue) select.value = oldValue;
+  });
+}
+
+
+/* =====================================================
+   2. MEMUAT PESERTA YANG SUDAH DITERIMA
+===================================================== */
+
+async function loadAbsensiParticipants() {
+  const eventId = abElement("abEvent").value;
+  const select = abElement("abPeserta");
+
+  select.innerHTML = `<option value="">Memuat peserta...</option>`;
+  select.disabled = true;
+
+  if (!eventId) {
+    select.innerHTML =
+      `<option value="">Pilih event terlebih dahulu</option>`;
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_peserta_pendaftaran",
+      {
+        p_event_id: eventId,
+        p_search: null,
+        p_tanggal_mulai: null,
+        p_tanggal_selesai: null,
+        p_status_pembayaran: null,
+        p_status_verifikasi: null,
+        p_page: 1,
+        p_page_size: 1000
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+    const rows = Array.isArray(result?.data) ? result.data : [];
+
+    // Mendukung dua nilai status dari implementasi sebelumnya.
+    const accepted = rows.filter(row => {
+      const status = String(row.status_verifikasi || "").toUpperCase();
+      return ["DITERIMA", "TERVERIFIKASI"].includes(status);
+    });
+
+    absensiState.participants = accepted;
+
+    select.innerHTML =
+      `<option value="">Pilih peserta</option>` +
+      accepted.map(row => `
+        <option value="${escapeHTML(row.id || row.id_pendaftaran)}">
+          ${escapeHTML(row.nama || "-")}
+          · ${escapeHTML(row.nomor_anggota || row.nomor_pendaftaran || "-")}
+        </option>
+      `).join("");
+
+    if (!accepted.length) {
+      select.innerHTML =
+        `<option value="">Belum ada peserta diterima pada event ini</option>`;
+    }
+
+    select.disabled = false;
+
+  } catch (error) {
+    console.error("Gagal memuat peserta absensi:", error);
+    select.innerHTML =
+      `<option value="">Gagal memuat peserta: ${escapeHTML(error.message)}</option>`;
+  }
+}
+
+
+/* =====================================================
+   3. SIMPAN ABSENSI
+===================================================== */
+
+async function saveAbsensi(event) {
+  event.preventDefault();
+
+  const button = abElement("abSave");
+  const message = abElement("abFormMessage");
+
+  const pendaftaranId = abElement("abPeserta").value;
+  const tanggal = abElement("abTanggal").value;
+  const status = abElement("abStatus").value;
+  const jam = abElement("abJam").value || null;
+  const keterangan = abElement("abKeterangan").value.trim() || null;
+
+  if (!pendaftaranId || !tanggal || !status) {
+    message.textContent = "Event, peserta, tanggal, dan status wajib diisi.";
+    message.className = "message error";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_simpan_absensi_admin",
+      {
+        p_pendaftaran_id: pendaftaranId,
+        p_tanggal_absensi: tanggal,
+        p_status_kehadiran: status,
+        p_jam_masuk: jam,
+        p_keterangan: keterangan
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+
+    if (!result?.success) {
+      throw new Error(result?.message || "Absensi gagal disimpan.");
+    }
+
+    message.textContent = result.message || "Absensi berhasil disimpan.";
+    message.className = "message success";
+
+    abElement("abForm").reset();
+
+    await loadAbsensiParticipants();
+    await loadDaftarAbsensi();
+    await loadAbsensiSummary();
+
+  } catch (error) {
+    console.error("Simpan absensi:", error);
+    message.textContent = error.message || "Gagal menyimpan absensi.";
+    message.className = "message error";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simpan Absensi";
+  }
+}
+
+
+/* =====================================================
+   4. DAFTAR ABSENSI
+===================================================== */
+
+async function loadDaftarAbsensi() {
+  if (absensiListState.loading) return;
+
+  absensiListState.loading = true;
+
+  const body = abElement("paTableBody");
+  const message = abElement("paMessage");
+
+  body.innerHTML = "";
+  message.textContent = "Memuat data absensi...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_absensi_admin",
+      {
+        p_event_id: abElement("paEvent").value || null,
+        p_tanggal: abElement("paTanggal").value || null,
+        p_search: abElement("paSearch").value.trim() || null,
+        p_page: absensiListState.page,
+        p_page_size: absensiListState.pageSize
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+    const rows = Array.isArray(result?.data) ? result.data : [];
+
+    absensiListState.total = Number(result?.total || 0);
+    absensiListState.page = Number(result?.page || 1);
+    absensiListState.totalPages = Number(result?.total_pages || 0);
+
+    body.innerHTML = rows.map((row, index) => `
+      <tr>
+        <td>${(absensiListState.page - 1) * absensiListState.pageSize + index + 1}</td>
+        <td>${escapeHTML(row.nomor_pendaftaran || "-")}</td>
+        <td>
+          <strong>${escapeHTML(row.nama || "-")}</strong><br>
+          <small>${escapeHTML(row.nomor_anggota || "-")}</small>
+        </td>
+        <td>${escapeHTML(row.nama_event || "-")}</td>
+        <td>${abFormatTanggal(row.tanggal_absensi)}</td>
+        <td>${escapeHTML(row.jam_masuk || "-")}</td>
+        <td>${abStatusKehadiran(row.status_kehadiran)}</td>
+        <td>${abStatusVerifikasi(row.status_verifikasi)}</td>
+      </tr>
+    `).join("");
+
+    message.textContent = rows.length
+      ? `Menampilkan ${rows.length} dari ${absensiListState.total} catatan absensi.`
+      : "Belum ada catatan absensi.";
+
+    abElement("paPageInfo").textContent =
+      `Halaman ${absensiListState.totalPages ? absensiListState.page : 0} dari ${absensiListState.totalPages}`;
+
+    renderAbsensiPagination();
+
+    await loadAbsensiSummary();
+
+  } catch (error) {
+    console.error("Daftar absensi:", error);
+    message.textContent = "Gagal memuat data: " + error.message;
+    message.className = "table-message error";
+
+  } finally {
+    absensiListState.loading = false;
+    renderAbsensiPagination();
+  }
+}
+
+
+/* =====================================================
+   5. PAGINATION DAFTAR ABSENSI
+===================================================== */
+
+function renderAbsensiPagination() {
+  const container = abElement("paPagination");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const total = absensiListState.totalPages;
+  const current = absensiListState.page;
+
+  const pages = [];
+
+  if (total <= 5) {
+    for (let i = 1; i <= total; i++) pages.push(i);
+  } else {
+    let start = Math.max(1, current - 2);
+    let end = Math.min(total, start + 4);
+
+    if (end - start < 4) start = Math.max(1, end - 4);
+
+    for (let i = start; i <= end; i++) pages.push(i);
+  }
+
+  pages.forEach(page => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = page === current ? "active" : "";
+    button.textContent = page;
+
+    button.addEventListener("click", () => {
+      absensiListState.page = page;
+      loadDaftarAbsensi();
+    });
+
+    container.appendChild(button);
+  });
+
+  abElement("paPrev").disabled =
+    absensiListState.loading || current <= 1;
+
+  abElement("paNext").disabled =
+    absensiListState.loading || current >= total;
+}
+
+
+/* =====================================================
+   6. RINGKASAN ABSENSI
+===================================================== */
+
+async function loadAbsensiSummary() {
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_absensi_admin",
+      {
+        p_event_id: null,
+        p_tanggal: null,
+        p_search: null,
+        p_page: 1,
+        p_page_size: 100
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+    const rows = Array.isArray(result?.data) ? result.data : [];
+
+    abElement("abTotal").textContent =
+      Number(result?.total || 0).toLocaleString("id-ID");
+
+    abElement("abMenunggu").textContent =
+      rows.filter(x => x.status_verifikasi === "MENUNGGU").length;
+
+    abElement("abDiterima").textContent =
+      rows.filter(x => x.status_verifikasi === "DITERIMA").length;
+
+  } catch (error) {
+    console.warn("Ringkasan absensi belum tersedia:", error.message);
+  }
+}
+
+
+/* =====================================================
+   7. DAFTAR VERIFIKASI ABSENSI
+===================================================== */
+
+async function loadVerifikasiAbsensi() {
+  if (verifikasiAbsensiState.loading) return;
+
+  verifikasiAbsensiState.loading = true;
+
+  const body = abElement("vaTableBody");
+  const message = abElement("vaMessage");
+
+  body.innerHTML = "";
+  message.textContent = "Memuat data verifikasi absensi...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_daftar_verifikasi_absensi",
+      {
+        p_event_id: abElement("vaEvent").value || null,
+        p_status_verifikasi: abElement("vaStatus").value || null,
+        p_search: abElement("vaSearch").value.trim() || null,
+        p_page: verifikasiAbsensiState.page,
+        p_page_size: verifikasiAbsensiState.pageSize
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+    const rows = Array.isArray(result?.data) ? result.data : [];
+
+    verifikasiAbsensiState.rows = rows;
+    verifikasiAbsensiState.total = Number(result?.total || 0);
+    verifikasiAbsensiState.page = Number(result?.page || 1);
+    verifikasiAbsensiState.totalPages =
+      Number(result?.total_pages || 0);
+
+    body.innerHTML = rows.map((row, index) => `
+      <tr>
+        <td>${(verifikasiAbsensiState.page - 1) * verifikasiAbsensiState.pageSize + index + 1}</td>
+        <td>
+          <strong>${escapeHTML(row.nama || "-")}</strong><br>
+          <small>${escapeHTML(row.nomor_anggota || "-")}</small>
+        </td>
+        <td>${escapeHTML(row.nama_event || "-")}</td>
+        <td>${abFormatTanggal(row.tanggal_absensi)}</td>
+        <td>${abStatusKehadiran(row.status_kehadiran)}</td>
+        <td>${abStatusVerifikasi(row.status_verifikasi)}</td>
+        <td>
+          <button type="button"
+            class="btn-outline"
+            data-va-detail="${escapeHTML(row.id)}">
+            Periksa Detail
+          </button>
+        </td>
+      </tr>
+    `).join("");
+
+    message.textContent = rows.length
+      ? `Menampilkan ${rows.length} dari ${verifikasiAbsensiState.total} catatan.`
+      : "Belum ada catatan absensi untuk diverifikasi.";
+
+    abElement("vaPageInfo").textContent =
+      `Halaman ${verifikasiAbsensiState.totalPages ? verifikasiAbsensiState.page : 0} dari ${verifikasiAbsensiState.totalPages}`;
+
+    abElement("vaTotal").textContent =
+      Number(result?.total || 0).toLocaleString("id-ID");
+
+    // Hitung ringkasan pada data yang sedang ditampilkan.
+    abElement("vaMenunggu").textContent =
+      rows.filter(x => x.status_verifikasi === "MENUNGGU").length;
+
+    abElement("vaDiterima").textContent =
+      rows.filter(x => x.status_verifikasi === "DITERIMA").length;
+
+    renderVerifikasiAbsensiPagination();
+
+  } catch (error) {
+    console.error("Verifikasi absensi:", error);
+    message.textContent = "Gagal memuat data: " + error.message;
+    message.className = "table-message error";
+
+  } finally {
+    verifikasiAbsensiState.loading = false;
+    renderVerifikasiAbsensiPagination();
+  }
+}
+
+
+/* =====================================================
+   8. PAGINATION VERIFIKASI ABSENSI
+===================================================== */
+
+function renderVerifikasiAbsensiPagination() {
+  const container = abElement("vaPagination");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const total = verifikasiAbsensiState.totalPages;
+  const current = verifikasiAbsensiState.page;
+
+  const start = Math.max(1, Math.min(current - 2, total - 4));
+
+  for (let page = start; page <= Math.min(total, start + 4); page++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = page;
+    button.className = page === current ? "active" : "";
+
+    button.addEventListener("click", () => {
+      verifikasiAbsensiState.page = page;
+      loadVerifikasiAbsensi();
+    });
+
+    container.appendChild(button);
+  }
+
+  abElement("vaPrev").disabled =
+    verifikasiAbsensiState.loading || current <= 1;
+
+  abElement("vaNext").disabled =
+    verifikasiAbsensiState.loading || current >= total;
+}
+
+
+/* =====================================================
+   9. MODAL DETAIL VERIFIKASI
+===================================================== */
+
+function openVerifikasiAbsensiDetail(id) {
+  const row = verifikasiAbsensiState.rows.find(
+    item => String(item.id) === String(id)
+  );
+
+  if (!row) {
+    alert("Data absensi tidak ditemukan.");
+    return;
+  }
+
+  verifikasiAbsensiState.selected = row;
+
+  const canDecide = row.status_verifikasi === "MENUNGGU";
+
+  abElement("vaDetail").innerHTML = `
+    <div class="vp-detail-grid">
+
+      <div class="vp-detail-item">
+        <span>Nomor Pendaftaran</span>
+        <strong>${escapeHTML(row.nomor_pendaftaran || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Nama Peserta</span>
+        <strong>${escapeHTML(row.nama || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Nomor Anggota</span>
+        <strong>${escapeHTML(row.nomor_anggota || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>NIK</span>
+        <strong>${escapeHTML(row.nik || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Instansi</span>
+        <strong>${escapeHTML(row.instansi || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Event</span>
+        <strong>${escapeHTML(row.nama_event || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Tanggal Absensi</span>
+        <strong>${abFormatTanggal(row.tanggal_absensi)}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Jam Masuk</span>
+        <strong>${escapeHTML(row.jam_masuk || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Status Kehadiran</span>
+        <strong>${abStatusKehadiran(row.status_kehadiran)}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Status Verifikasi</span>
+        <strong>${abStatusVerifikasi(row.status_verifikasi)}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Keterangan</span>
+        <strong>${escapeHTML(row.keterangan || "-")}</strong>
+      </div>
+
+      <div class="vp-detail-item">
+        <span>Catatan Verifikasi</span>
+        <strong>${escapeHTML(row.catatan_verifikasi || "-")}</strong>
+      </div>
+
+    </div>
+
+    ${
+      canDecide
+      ? `
+        <div class="vp-decision-box">
+          <h3>Keputusan Verifikator</h3>
+
+          <label for="vaNote">Catatan Verifikasi</label>
+          <textarea id="vaNote" rows="3"
+            placeholder="Wajib diisi apabila absensi ditolak"></textarea>
+
+          <div class="vp-decision-actions">
+            <button type="button"
+              class="vp-btn-accept"
+              id="vaApprove">
+              ✓ Terima Absensi
+            </button>
+
+            <button type="button"
+              class="vp-btn-reject"
+              id="vaReject">
+              ✕ Tolak Absensi
+            </button>
+          </div>
+        </div>
+      `
+      : `
+        <div class="vp-decision-box vp-decision-finished">
+          <strong>Catatan ini sudah diproses.</strong>
+          <p>${escapeHTML(row.catatan_verifikasi || "Tidak ada catatan tambahan.")}</p>
+        </div>
+      `
+    }
+  `;
+
+  abElement("vaModal").hidden = false;
+}
+
+function closeVerifikasiAbsensiDetail() {
+  abElement("vaModal").hidden = true;
+  verifikasiAbsensiState.selected = null;
+}
+
+
+/* =====================================================
+   10. SIMPAN KEPUTUSAN VERIFIKASI
+===================================================== */
+
+async function prosesKeputusanAbsensi(keputusan) {
+  const row = verifikasiAbsensiState.selected;
+  if (!row) return;
+
+  const note = abElement("vaNote");
+  const catatan = note ? note.value.trim() : "";
+
+  if (keputusan === "TOLAK" && !catatan) {
+    alert("Catatan penolakan wajib diisi.");
+    note?.focus();
+    return;
+  }
+
+  const konfirmasi = keputusan === "SETUJUI"
+    ? confirm("Terima catatan absensi ini?")
+    : confirm("Tolak catatan absensi ini?");
+
+  if (!konfirmasi) return;
+
+  const buttons = [
+    abElement("vaApprove"),
+    abElement("vaReject")
+  ].filter(Boolean);
+
+  buttons.forEach(button => button.disabled = true);
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_verifikasi_absensi",
+      {
+        p_id: row.id,
+        p_keputusan: keputusan,
+        p_catatan: catatan || null
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+
+    if (!result?.success) {
+      throw new Error(result?.message || "Keputusan gagal disimpan.");
+    }
+
+    alert(result.message || "Verifikasi berhasil disimpan.");
+
+    closeVerifikasiAbsensiDetail();
+    await loadVerifikasiAbsensi();
+
+  } catch (error) {
+    console.error("Keputusan verifikasi absensi:", error);
+    alert("Gagal menyimpan keputusan: " + error.message);
+
+    buttons.forEach(button => button.disabled = false);
+  }
+}
+
+
+/* =====================================================
+   11. INISIALISASI HALAMAN ABSENSI
+===================================================== */
+
+async function loadAbsensiPage() {
+  try {
+    await loadAbsensiEvents();
+    await loadAbsensiParticipants();
+    await loadDaftarAbsensi();
+  } catch (error) {
+    console.error("Inisialisasi absensi:", error);
+    abSetMessage("abMessage", error.message, true);
+  }
+}
+
+
+/* =====================================================
+   12. EVENT LISTENER ABSENSI
+===================================================== */
+
+// Form simpan
+abElement("abForm").addEventListener("submit", saveAbsensi);
+
+// Ganti event untuk memuat peserta
+abElement("abEvent").addEventListener("change", loadAbsensiParticipants);
+
+// Reset form
+abElement("abReset").addEventListener("click", () => {
+  abElement("abForm").reset();
+  abElement("abFormMessage").textContent = "";
+  abElement("abPeserta").innerHTML =
+    `<option value="">Pilih event terlebih dahulu</option>`;
+});
+
+// Refresh pengelolaan absensi
+abElement("abRefresh").addEventListener("click", loadAbsensiPage);
+
+// Filter daftar absensi
+abElement("paSearchButton").addEventListener("click", () => {
+  absensiListState.page = 1;
+  loadDaftarAbsensi();
+});
+
+abElement("paReset").addEventListener("click", () => {
+  abElement("paSearch").value = "";
+  abElement("paEvent").value = "";
+  abElement("paTanggal").value = "";
+
+  absensiListState.page = 1;
+  loadDaftarAbsensi();
+});
+
+abElement("paRefresh").addEventListener("click", () => {
+  absensiListState.page = 1;
+  loadAbsensiEvents().then(loadDaftarAbsensi);
+});
+
+abElement("paPrev").addEventListener("click", () => {
+  if (absensiListState.page > 1) {
+    absensiListState.page--;
+    loadDaftarAbsensi();
+  }
+});
+
+abElement("paNext").addEventListener("click", () => {
+  if (absensiListState.page < absensiListState.totalPages) {
+    absensiListState.page++;
+    loadDaftarAbsensi();
+  }
+});
+
+// Filter verifikasi
+abElement("vaSearchButton").addEventListener("click", () => {
+  verifikasiAbsensiState.page = 1;
+  loadVerifikasiAbsensi();
+});
+
+abElement("vaReset").addEventListener("click", () => {
+  abElement("vaSearch").value = "";
+  abElement("vaEvent").value = "";
+  abElement("vaStatus").value = "";
+
+  verifikasiAbsensiState.page = 1;
+  loadVerifikasiAbsensi();
+});
+
+abElement("vaRefresh").addEventListener("click", () => {
+  verifikasiAbsensiState.page = 1;
+  loadAbsensiEvents().then(loadVerifikasiAbsensi);
+});
+
+abElement("vaPrev").addEventListener("click", () => {
+  if (verifikasiAbsensiState.page > 1) {
+    verifikasiAbsensiState.page--;
+    loadVerifikasiAbsensi();
+  }
+});
+
+abElement("vaNext").addEventListener("click", () => {
+  if (verifikasiAbsensiState.page < verifikasiAbsensiState.totalPages) {
+    verifikasiAbsensiState.page++;
+    loadVerifikasiAbsensi();
+  }
+});
+
+// Klik detail peserta
+abElement("vaTableBody").addEventListener("click", event => {
+  const button = event.target.closest("[data-va-detail]");
+  if (!button) return;
+
+  openVerifikasiAbsensiDetail(button.dataset.vaDetail);
+});
+
+// Tombol keputusan modal
+abElement("vaDetail").addEventListener("click", event => {
+  if (event.target.id === "vaApprove") {
+    prosesKeputusanAbsensi("SETUJUI");
+  }
+
+  if (event.target.id === "vaReject") {
+    prosesKeputusanAbsensi("TOLAK");
+  }
+});
+
+// Tutup modal
+abElement("vaClose").addEventListener(
+  "click",
+  closeVerifikasiAbsensiDetail
+);
+
+abElement("vaCloseBottom").addEventListener(
+  "click",
+  closeVerifikasiAbsensiDetail
+);
+
+abElement("vaBackdrop").addEventListener(
+  "click",
+  closeVerifikasiAbsensiDetail
+);
