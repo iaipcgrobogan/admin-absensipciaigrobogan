@@ -2053,3 +2053,150 @@ footer {
     grid-column: auto;
   }
 }
+
+/* =====================================================
+   PANEL KEPUTUSAN VERIFIKASI BENDAHARA
+===================================================== */
+
+.vp-decision-box {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.vp-decision-heading h3 {
+  margin: 0 0 7px;
+  color: #1e293b;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.vp-decision-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.vp-decision-note {
+  margin-top: 20px;
+}
+
+.vp-decision-note label {
+  display: block;
+  margin-bottom: 8px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vp-decision-note textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.vp-decision-note textarea:focus {
+  outline: none;
+  border-color: #991b32;
+  box-shadow: 0 0 0 3px rgba(153, 27, 50, .10);
+}
+
+.vp-decision-note small {
+  display: block;
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.vp-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.vp-btn-accept,
+.vp-btn-reject {
+  min-height: 43px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.vp-btn-accept {
+  background: #15803d;
+}
+
+.vp-btn-accept:hover {
+  background: #166534;
+}
+
+.vp-btn-reject {
+  background: #dc2626;
+}
+
+.vp-btn-reject:hover {
+  background: #b91c1c;
+}
+
+.vp-btn-accept:disabled,
+.vp-btn-reject:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.vp-decision-warning {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.vp-decision-loading {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vp-decision-finished {
+  background: #f1f5f9;
+}
+
+.vp-decision-finished p {
+  color: #475569;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .vp-decision-actions {
+    flex-direction: column;
+  }
+
+  .vp-btn-accept,
+  .vp-btn-reject {
+    width: 100%;
+  }
+}
