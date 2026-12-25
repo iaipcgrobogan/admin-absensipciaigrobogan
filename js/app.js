@@ -347,9 +347,13 @@ async function openDashboard() {
 // NAVIGASI HALAMAN
 // ======================================================
 
-
+// ======================================================
+// NAVIGASI SELURUH HALAMAN ADMINISTRATOR
+// ======================================================
 
 function openPage(page) {
+
+  // Tandai menu aktif
   document.querySelectorAll(".nav-item").forEach(button => {
     button.classList.toggle(
       "active",
@@ -360,19 +364,25 @@ function openPage(page) {
   const home = document.getElementById("homePage");
   const mod = document.getElementById("modulePage");
 
+  // Semua halaman modul yang harus disembunyikan
   const pageElements = [
-  "pollingManagement",
-  "pesertaPollingPage",
-  "pendaftaranManagement",
-  "pesertaPendaftarPage",
-  "masterAnggotaPage",
-  "verifikasiPendaftaranPage",
-  "absensiPage",
-  "pesertaAbsensiPage",
-  "verifikasiAbsensiPage"
-];
-  
+    "pollingManagement",
+    "pesertaPollingPage",
+    "pendaftaranManagement",
+    "pesertaPendaftarPage",
+    "masterAnggotaPage",
+    "verifikasiPendaftaranPage",
+    "absensiPage",
+    "pesertaAbsensiPage",
+    "verifikasiAbsensiPage"
+  ];
+
+  // ====================================================
+  // DASHBOARD
+  // ====================================================
+
   if (page === "dashboard") {
+
     home.hidden = false;
     mod.hidden = true;
 
@@ -380,9 +390,11 @@ function openPage(page) {
       "Dashboard Administrator";
 
   } else {
+
     home.hidden = true;
     mod.hidden = false;
 
+    // Sembunyikan semua halaman modul
     pageElements.forEach(id => {
       const element = document.getElementById(id);
       if (element) element.hidden = true;
@@ -397,6 +409,10 @@ function openPage(page) {
     document.getElementById("pageTitle").textContent = title;
     document.getElementById("moduleTitle").textContent = title;
 
+    // ==================================================
+    // MODUL POLLING
+    // ==================================================
+
     if (page === "polling") {
       document.getElementById("pollingManagement").hidden = false;
       loadPollingManagement();
@@ -407,6 +423,10 @@ function openPage(page) {
       pollingState.page = 1;
       loadPollingParticipants();
     }
+
+    // ==================================================
+    // MODUL PENDAFTARAN
+    // ==================================================
 
     if (page === "pendaftaran") {
       document.getElementById("pendaftaranManagement").hidden = false;
@@ -420,12 +440,47 @@ function openPage(page) {
       loadPesertaPendaftar();
     }
 
-    if (page === "masterAnggota") {
-  document.getElementById("masterAnggotaPage").hidden = false;
-  masterAnggotaState.page = 1;
-  loadMasterAnggota();
-}
+    if (page === "verifikasiPendaftaran") {
+      document.getElementById("verifikasiPendaftaranPage").hidden = false;
+      loadVerifikasiPendaftaran();
+    }
 
+    // ==================================================
+    // MASTER ANGGOTA
+    // ==================================================
+
+    if (page === "masterAnggota") {
+      document.getElementById("masterAnggotaPage").hidden = false;
+      masterAnggotaState.page = 1;
+      loadMasterAnggota();
+    }
+
+    // ==================================================
+    // MODUL ABSENSI
+    // ==================================================
+
+    if (page === "absensi") {
+      document.getElementById("absensiPage").hidden = false;
+      loadAbsensiPage();
+    }
+
+    if (page === "pesertaAbsensi") {
+      document.getElementById("pesertaAbsensiPage").hidden = false;
+      absensiListState.page = 1;
+      loadDaftarAbsensi();
+    }
+
+    if (page === "verifikasiAbsensi") {
+      document.getElementById("verifikasiAbsensiPage").hidden = false;
+      verifikasiAbsensiState.page = 1;
+      loadVerifikasiAbsensi();
+    }
+
+  }
+
+  // Tutup sidebar pada tampilan mobile
+  document.getElementById("sidebar").classList.remove("show");
+}
     // =====================================================
 // VERIFIKASI PENDAFTARAN BENDAHARA
 // =====================================================
