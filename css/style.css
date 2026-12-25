@@ -2393,3 +2393,361 @@ footer {
     width: 100%;
   }
 }
+
+
+/* =========================================================
+   PENYERAGAMAN MODUL ABSENSI
+   Daftar Peserta Absensi dan Verifikasi Absensi
+   Mengikuti desain Daftar Peserta Pendaftar
+========================================================= */
+
+/* Jarak dan susunan halaman */
+#pesertaAbsensiPage,
+#verifikasiAbsensiPage {
+  margin-top: 24px;
+}
+
+#pesertaAbsensiPage .data-toolbar,
+#verifikasiAbsensiPage .data-toolbar {
+  min-height: 64px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+
+/* Ringkasan daftar absensi */
+#pesertaAbsensiPage .data-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+#pesertaAbsensiPage .data-summary > div {
+  min-height: 104px;
+  justify-content: center;
+  padding: 18px 21px;
+  border-radius: 13px;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, .045);
+}
+
+/* Ringkasan verifikasi */
+#verifikasiAbsensiPage .va-stats-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+}
+
+#verifikasiAbsensiPage .stat-card {
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 21px;
+  border-radius: 13px;
+}
+
+/* Kartu filter dan tabel */
+#pesertaAbsensiPage .data-filter-card,
+#pesertaAbsensiPage .data-table-card,
+#verifikasiAbsensiPage .data-filter-card,
+#verifikasiAbsensiPage .data-table-card {
+  padding: 23px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 1px solid #e0e3e9;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, .045);
+}
+
+/* Filter desktop */
+#pesertaAbsensiPage .filter-grid,
+#verifikasiAbsensiPage .filter-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(240px, 2fr)
+    minmax(170px, 1fr)
+    minmax(170px, 1fr)
+    auto;
+  gap: 16px;
+  align-items: end;
+}
+
+/* Field filter */
+#pesertaAbsensiPage .filter-field,
+#verifikasiAbsensiPage .filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+#pesertaAbsensiPage .filter-field label,
+#verifikasiAbsensiPage .filter-field label {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Samakan tinggi input, select dan date */
+#pesertaAbsensiPage .filter-field input,
+#pesertaAbsensiPage .filter-field select,
+#verifikasiAbsensiPage .filter-field input,
+#verifikasiAbsensiPage .filter-field select {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #d8dde5;
+  border-radius: 9px;
+  background: #fff;
+  color: #303846;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+#pesertaAbsensiPage .filter-field input:focus,
+#pesertaAbsensiPage .filter-field select:focus,
+#verifikasiAbsensiPage .filter-field input:focus,
+#verifikasiAbsensiPage .filter-field select:focus {
+  border-color: #991b32;
+  box-shadow: 0 0 0 3px rgba(153, 27, 50, .10);
+}
+
+/* Tombol filter */
+#pesertaAbsensiPage .filter-actions,
+#verifikasiAbsensiPage .filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+
+#pesertaAbsensiPage .filter-actions button,
+#verifikasiAbsensiPage .filter-actions button {
+  height: 46px;
+  min-height: 46px;
+  min-width: 105px;
+  margin: 0;
+  padding: 0 17px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Tombol cari */
+#pesertaAbsensiPage #paSearchButton,
+#verifikasiAbsensiPage #vaSearchButton {
+  background: #991b32;
+  color: #fff;
+  border: 1px solid #991b32;
+}
+
+#pesertaAbsensiPage #paSearchButton:hover,
+#verifikasiAbsensiPage #vaSearchButton:hover {
+  background: #741326;
+  border-color: #741326;
+}
+
+/* Tombol reset */
+#pesertaAbsensiPage #paReset,
+#verifikasiAbsensiPage #vaReset {
+  background: #fff;
+  color: #991b32;
+  border: 1px solid #dfe2e7;
+}
+
+#pesertaAbsensiPage #paReset:hover,
+#verifikasiAbsensiPage #vaReset:hover {
+  background: #f9e9ed;
+  border-color: #e8c5ce;
+}
+
+/* Kartu tabel */
+#pesertaAbsensiPage .data-table-card,
+#verifikasiAbsensiPage .data-table-card {
+  min-height: 250px;
+}
+
+/* Pesan tabel */
+#pesertaAbsensiPage .table-message,
+#verifikasiAbsensiPage .table-message {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 13px 17px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Tabel */
+#pesertaAbsensiPage .data-table,
+#verifikasiAbsensiPage .data-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+#pesertaAbsensiPage .data-table th,
+#verifikasiAbsensiPage .data-table th {
+  height: 48px;
+  padding: 13px 12px;
+  background: #781124;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+#pesertaAbsensiPage .data-table td,
+#verifikasiAbsensiPage .data-table td {
+  min-height: 48px;
+  padding: 13px 12px;
+  border-bottom: 1px solid #edf0f3;
+  vertical-align: middle;
+}
+
+#pesertaAbsensiPage .data-table tbody tr:hover,
+#verifikasiAbsensiPage .data-table tbody tr:hover {
+  background: #fff7f8;
+}
+
+/* Kolom nomor dan tanggal */
+#pesertaAbsensiPage .data-table th:first-child,
+#pesertaAbsensiPage .data-table td:first-child,
+#verifikasiAbsensiPage .data-table th:first-child,
+#verifikasiAbsensiPage .data-table td:first-child {
+  text-align: center;
+}
+
+/* Tombol periksa detail */
+#verifikasiAbsensiPage [data-va-detail] {
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Pagination */
+#pesertaAbsensiPage .pagination-container,
+#verifikasiAbsensiPage .pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+#pesertaAbsensiPage .pagination-container > button,
+#verifikasiAbsensiPage .pagination-container > button {
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+#pesertaAbsensiPage .pagination-numbers button,
+#verifikasiAbsensiPage .pagination-numbers button {
+  width: 37px;
+  height: 37px;
+  border: 1px solid #dce1e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #4a5565;
+  font-weight: 600;
+}
+
+#pesertaAbsensiPage .pagination-numbers button.active,
+#verifikasiAbsensiPage .pagination-numbers button.active {
+  background: #991b32;
+  border-color: #991b32;
+  color: #fff;
+}
+
+/* Pesan halaman */
+#pesertaAbsensiPage #paPageInfo,
+#verifikasiAbsensiPage #vaPageInfo {
+  min-height: 45px;
+  justify-content: center;
+  text-align: center;
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  #pesertaAbsensiPage .filter-grid,
+  #verifikasiAbsensiPage .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #pesertaAbsensiPage .filter-search,
+  #verifikasiAbsensiPage .filter-search {
+    grid-column: 1 / -1;
+  }
+
+  #pesertaAbsensiPage .filter-actions,
+  #verifikasiAbsensiPage .filter-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+/* HP */
+@media (max-width: 600px) {
+  #pesertaAbsensiPage .data-summary,
+  #verifikasiAbsensiPage .va-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #pesertaAbsensiPage .filter-grid,
+  #verifikasiAbsensiPage .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #pesertaAbsensiPage .filter-search,
+  #verifikasiAbsensiPage .filter-search,
+  #pesertaAbsensiPage .filter-actions,
+  #verifikasiAbsensiPage .filter-actions {
+    grid-column: auto;
+  }
+
+  #pesertaAbsensiPage .filter-actions,
+  #verifikasiAbsensiPage .filter-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #pesertaAbsensiPage .filter-actions button,
+  #verifikasiAbsensiPage .filter-actions button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #pesertaAbsensiPage .data-filter-card,
+  #pesertaAbsensiPage .data-table-card,
+  #verifikasiAbsensiPage .data-filter-card,
+  #verifikasiAbsensiPage .data-table-card {
+    padding: 15px;
+  }
+
+  #pesertaAbsensiPage .pagination-container,
+  #verifikasiAbsensiPage .pagination-container {
+    justify-content: center;
+  }
+
+  #pesertaAbsensiPage .pagination-container > button,
+  #verifikasiAbsensiPage .pagination-container > button {
+    flex: 1;
+  }
+
+  #pesertaAbsensiPage .data-toolbar,
+  #verifikasiAbsensiPage .data-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
