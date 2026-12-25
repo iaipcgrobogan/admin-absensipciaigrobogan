@@ -481,44 +481,6 @@ function openPage(page) {
   // Tutup sidebar pada tampilan mobile
   document.getElementById("sidebar").classList.remove("show");
 }
-    // =====================================================
-// VERIFIKASI PENDAFTARAN BENDAHARA
-// =====================================================
-
-if (page === "verifikasiPendaftaran") {
-
-  document.getElementById(
-    "verifikasiPendaftaranPage"
-  ).hidden = false;
-
-  loadVerifikasiPendaftaran();
-
-}
-  }
-
-  document.getElementById("sidebar").classList.remove("show");
-}
-
-// =====================================================
-// MODUL ABSENSI
-// =====================================================
-
-if (page === "absensi") {
-  document.getElementById("absensiPage").hidden = false;
-  loadAbsensiPage();
-}
-
-if (page === "pesertaAbsensi") {
-  document.getElementById("pesertaAbsensiPage").hidden = false;
-  absensiListState.page = 1;
-  loadDaftarAbsensi();
-}
-
-if (page === "verifikasiAbsensi") {
-  document.getElementById("verifikasiAbsensiPage").hidden = false;
-  verifikasiAbsensiState.page = 1;
-  loadVerifikasiAbsensi();
-}
 
 // ======================================================
 // EVENT SIDEBAR
