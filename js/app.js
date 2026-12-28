@@ -4740,6 +4740,61 @@ async function prosesKeputusanAbsensi(keputusan) {
    EVENT LISTENER PENGELOLAAN EVENT ABSENSI
 ===================================================== */
 
+/* =====================================================
+   EVENT LISTENER FORM PENCATATAN ABSENSI
+===================================================== */
+
+// Hubungkan form pencatatan absensi
+const absensiInputForm = abElement("abForm");
+
+if (absensiInputForm) {
+  absensiInputForm.addEventListener(
+    "submit",
+    saveAbsensi
+  );
+}
+
+// Ketika event absensi dipilih
+const absensiEventSelect = abElement("abEvent");
+
+if (absensiEventSelect) {
+  absensiEventSelect.addEventListener(
+    "change",
+    handleAbsensiEventChange
+  );
+}
+
+// Tombol bersihkan form pencatatan absensi
+const absensiResetButton = abElement("abReset");
+
+if (absensiResetButton) {
+  absensiResetButton.addEventListener("click", () => {
+    if (absensiInputForm) {
+      absensiInputForm.reset();
+    }
+
+    const peserta = abElement("abPeserta");
+    const tanggal = abElement("abTanggal");
+    const message = abElement("abFormMessage");
+
+    if (peserta) {
+      peserta.innerHTML =
+        `<option value="">Pilih event absensi terlebih dahulu</option>`;
+      peserta.disabled = true;
+    }
+
+    if (tanggal) {
+      tanggal.removeAttribute("min");
+      tanggal.removeAttribute("max");
+    }
+
+    if (message) {
+      message.textContent = "";
+      message.className = "message";
+    }
+  });
+}
+
 // Simpan / perbarui event
 abElement("aeForm").addEventListener(
   "submit",
