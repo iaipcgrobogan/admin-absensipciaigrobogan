@@ -3951,11 +3951,14 @@ async function deleteAbsensiEvent(id) {
 }
 
 
-// Inisialisasi halaman pengelolaan event absensi
+
 async function loadAbsensiPage() {
   try {
     await loadAbsensiRegistrationEvents();
     await loadAbsensiManagementEvents();
+
+    // Muat event absensi untuk form, daftar, dan verifikasi.
+    await loadAbsensiEvents();
 
   } catch (error) {
     console.error("Inisialisasi pengelolaan absensi:", error);
@@ -3967,39 +3970,56 @@ async function loadAbsensiPage() {
 }
 
 
-/* =====================================================
-   1. MEMUAT EVENT
-===================================================== */
-
+// Memuat event absensi melalui RPC sesuai hak akses akun.
 async function loadAbsensiEvents() {
-  const { data, error } = await supabaseClient
-    .from("pendaftaran_events")
-    .select("id, kode_event, judul, tanggal_mulai, tanggal_selesai")
-    .order("tanggal_mulai", { ascending: false });
+  const { data, error } = await supabaseClient.rpc(
+    "rpc_daftar_event_absensi"
+  );
 
   if (error) throw error;
 
   absensiState.events = data || [];
 
-  // Hanya untuk filter halaman daftar dan verifikasi absensi.
-  const targets = ["paEvent", "vaEvent"];
+  const targets = [
+    {
+      id: "abEvent",
+      placeholder: "Pilih event absensi",
+      all: false
+    },
+    {
+      id: "paEvent",
+      placeholder: "Semua Event",
+      all: true
+    },
+    {
+      id: "vaEvent",
+      placeholder: "Semua Event",
+      all: true
+    }
+  ];
 
-  targets.forEach(id => {
-    const select = abElement(id);
+  targets.forEach(target => {
+    const select = abElement(target.id);
     if (!select) return;
 
     const oldValue = select.value;
 
     select.innerHTML =
-      `<option value="">Semua Event</option>` +
-      absensiState.events.map(event => `
-        <option value="${escapeHTML(event.id)}">
-          ${escapeHTML(event.kode_event || "")}
-          - ${escapeHTML(event.judul || "")}
+      `<option value="">${target.placeholder}</option>` +
+      absensiState.events.map(ev => `
+        <option value="${escapeHTML(ev.id)}">
+          ${escapeHTML(ev.kode_event || "-")}
+          - ${escapeHTML(ev.judul || "-")}
+          (${escapeHTML(ev.status_absensi || "-")})
         </option>
       `).join("");
 
-    if (oldValue) select.value = oldValue;
+    if (
+      oldValue &&
+      absensiState.events.some(ev => ev.id === oldValue)
+    ) {
+      select.value = oldValue;
+    }
   });
 }
 
@@ -4007,16 +4027,34 @@ async function loadAbsensiEvents() {
    2. MEMUAT PESERTA YANG SUDAH DITERIMA
 ===================================================== */
 
+
 async function loadAbsensiParticipants() {
-  const eventId = abElement("abEvent").value;
+  const absensiEventId = abElement("abEvent").value;
   const select = abElement("abPeserta");
 
-  select.innerHTML = `<option value="">Memuat peserta...</option>`;
   select.disabled = true;
+  select.innerHTML =
+    `<option value="">Memuat peserta...</option>`;
 
-  if (!eventId) {
+  if (!absensiEventId) {
     select.innerHTML =
-      `<option value="">Pilih event terlebih dahulu</option>`;
+      `<option value="">Pilih event absensi terlebih dahulu</option>`;
+    return;
+  }
+
+  const event = absensiState.events.find(
+    item => item.id === absensiEventId
+  );
+
+  if (!event) {
+    select.innerHTML =
+      `<option value="">Event absensi tidak ditemukan</option>`;
+    return;
+  }
+
+  if (event.status_absensi !== "DIBUKA") {
+    select.innerHTML =
+      `<option value="">Event absensi sedang ditutup</option>`;
     return;
   }
 
@@ -4024,7 +4062,7 @@ async function loadAbsensiParticipants() {
     const { data, error } = await supabaseClient.rpc(
       "rpc_daftar_peserta_pendaftaran",
       {
-        p_event_id: eventId,
+        p_event_id: event.pendaftaran_event_id,
         p_search: null,
         p_tanggal_mulai: null,
         p_tanggal_selesai: null,
@@ -4038,43 +4076,84 @@ async function loadAbsensiParticipants() {
     if (error) throw error;
 
     const result = abGetResult(data);
-    const rows = Array.isArray(result?.data) ? result.data : [];
+    const rows = Array.isArray(result?.data)
+      ? result.data
+      : [];
 
-    // Mendukung dua nilai status dari implementasi sebelumnya.
-    const accepted = rows.filter(row => {
-      const status = String(row.status_verifikasi || "").toUpperCase();
-      return ["DITERIMA", "TERVERIFIKASI"].includes(status);
-    });
+    // Status DITERIMA sesuai constraint database.
+    const accepted = rows.filter(row =>
+      String(row.status_verifikasi || "").toUpperCase() === "DITERIMA"
+    );
 
     absensiState.participants = accepted;
 
-    select.innerHTML =
-      `<option value="">Pilih peserta</option>` +
-      accepted.map(row => `
-        <option value="${escapeHTML(row.id || row.id_pendaftaran)}">
-          ${escapeHTML(row.nama || "-")}
-          · ${escapeHTML(row.nomor_anggota || row.nomor_pendaftaran || "-")}
-        </option>
-      `).join("");
-
     if (!accepted.length) {
       select.innerHTML =
-        `<option value="">Belum ada peserta diterima pada event ini</option>`;
+        `<option value="">Belum ada peserta yang diterima bendahara</option>`;
+      return;
     }
+
+    select.innerHTML =
+      `<option value="">Pilih peserta</option>` +
+      accepted.map(row => {
+        const id = row.id || row.id_pendaftaran;
+
+        return `
+          <option value="${escapeHTML(id)}">
+            ${escapeHTML(row.nama || "-")}
+            · ${escapeHTML(row.nomor_anggota || "-")}
+            · ${escapeHTML(row.nomor_pendaftaran || "-")}
+          </option>
+        `;
+      }).join("");
 
     select.disabled = false;
 
   } catch (error) {
     console.error("Gagal memuat peserta absensi:", error);
+
     select.innerHTML =
       `<option value="">Gagal memuat peserta: ${escapeHTML(error.message)}</option>`;
   }
 }
 
 
+// Ketika event absensi dipilih.
+async function handleAbsensiEventChange() {
+  const eventId = abElement("abEvent").value;
+  const tanggal = abElement("abTanggal");
+
+  const event = absensiState.events.find(
+    item => item.id === eventId
+  );
+
+  if (!event) {
+    tanggal.removeAttribute("min");
+    tanggal.removeAttribute("max");
+    tanggal.value = "";
+
+    await loadAbsensiParticipants();
+    return;
+  }
+
+  tanggal.min = event.tanggal_mulai;
+  tanggal.max = event.tanggal_selesai;
+
+  if (
+    !tanggal.value ||
+    tanggal.value < event.tanggal_mulai ||
+    tanggal.value > event.tanggal_selesai
+  ) {
+    tanggal.value = event.tanggal_mulai;
+  }
+
+  await loadAbsensiParticipants();
+}
+
 /* =====================================================
    3. SIMPAN ABSENSI
 ===================================================== */
+
 
 async function saveAbsensi(event) {
   event.preventDefault();
@@ -4082,14 +4161,38 @@ async function saveAbsensi(event) {
   const button = abElement("abSave");
   const message = abElement("abFormMessage");
 
+  const absensiEventId = abElement("abEvent").value;
   const pendaftaranId = abElement("abPeserta").value;
   const tanggal = abElement("abTanggal").value;
   const status = abElement("abStatus").value;
   const jam = abElement("abJam").value || null;
-  const keterangan = abElement("abKeterangan").value.trim() || null;
+  const keterangan =
+    abElement("abKeterangan").value.trim() || null;
 
-  if (!pendaftaranId || !tanggal || !status) {
-    message.textContent = "Event, peserta, tanggal, dan status wajib diisi.";
+  const selectedEvent = absensiState.events.find(
+    item => item.id === absensiEventId
+  );
+
+  if (!selectedEvent || !pendaftaranId || !tanggal || !status) {
+    message.textContent =
+      "Event absensi, peserta, tanggal, dan status wajib diisi.";
+    message.className = "message error";
+    return;
+  }
+
+  if (selectedEvent.status_absensi !== "DIBUKA") {
+    message.textContent =
+      "Event absensi sedang ditutup.";
+    message.className = "message error";
+    return;
+  }
+
+  if (
+    tanggal < selectedEvent.tanggal_mulai ||
+    tanggal > selectedEvent.tanggal_selesai
+  ) {
+    message.textContent =
+      "Tanggal absensi berada di luar periode event.";
     message.className = "message error";
     return;
   }
@@ -4101,6 +4204,7 @@ async function saveAbsensi(event) {
     const { data, error } = await supabaseClient.rpc(
       "rpc_simpan_absensi_admin",
       {
+        p_absensi_event_id: absensiEventId,
         p_pendaftaran_id: pendaftaranId,
         p_tanggal_absensi: tanggal,
         p_status_kehadiran: status,
@@ -4114,21 +4218,30 @@ async function saveAbsensi(event) {
     const result = abGetResult(data);
 
     if (!result?.success) {
-      throw new Error(result?.message || "Absensi gagal disimpan.");
+      throw new Error(
+        result?.message || "Absensi gagal disimpan."
+      );
     }
 
-    message.textContent = result.message || "Absensi berhasil disimpan.";
+    message.textContent =
+      result.message || "Absensi berhasil disimpan.";
+
     message.className = "message success";
 
+    // Pertahankan event yang sedang dipilih.
     abElement("abForm").reset();
+    abElement("abEvent").value = absensiEventId;
 
-    await loadAbsensiParticipants();
+    await handleAbsensiEventChange();
     await loadDaftarAbsensi();
     await loadAbsensiSummary();
 
   } catch (error) {
     console.error("Simpan absensi:", error);
-    message.textContent = error.message || "Gagal menyimpan absensi.";
+
+    message.textContent =
+      error.message || "Gagal menyimpan absensi.";
+
     message.className = "message error";
 
   } finally {
@@ -4136,7 +4249,6 @@ async function saveAbsensi(event) {
     button.textContent = "Simpan Absensi";
   }
 }
-
 
 /* =====================================================
    4. DAFTAR ABSENSI
