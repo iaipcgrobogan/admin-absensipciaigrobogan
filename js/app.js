@@ -1093,6 +1093,7 @@ async function savePollingAttendanceEdit(event) {
 // HAPUS CATATAN KEHADIRAN POLLING
 // ============================================
 
+
 async function deletePollingAttendance(responseId) {
   if (!responseId) {
     alert("ID jawaban polling tidak ditemukan.");
@@ -1111,31 +1112,29 @@ async function deletePollingAttendance(responseId) {
   const yakin = confirm(
     `Yakin ingin menghapus catatan kehadiran ${nama}?\n\n` +
     "Yang dihapus hanya jawaban polling pada kegiatan ini. " +
-    "Identitas anggota di Master Anggota tidak akan dihapus."
+    "Identitas anggota dan data pendaftaran event tidak dihapus."
   );
 
   if (!yakin) return;
 
   try {
-    const { data, error } = await supabaseClient
-      .from("polling_responses")
-      .delete()
-      .eq("id", responseId)
-      .select("id")
-      .maybeSingle();
+    const { data, error } = await supabaseClient.rpc(
+      "admin_delete_polling_response",
+      {
+        p_response_id: responseId
+      }
+    );
 
     if (error) throw error;
 
-    if (!data) {
-      throw new Error(
-        "Data tidak terhapus. Periksa hak akses admin dan ID jawaban."
-      );
+    if (!data || data.success !== true) {
+      throw new Error("Server tidak mengonfirmasi penghapusan data.");
     }
-
-    alert("Catatan kehadiran berhasil dihapus.");
 
     await loadPollingParticipants();
     await loadEvents();
+
+    alert("Catatan kehadiran berhasil dihapus.");
 
   } catch (error) {
     console.error("HAPUS KEHADIRAN POLLING:", error);
