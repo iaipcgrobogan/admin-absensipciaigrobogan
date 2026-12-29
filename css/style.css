@@ -2823,3 +2823,229 @@ footer {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+
+/* =====================================================
+   REDESAIN MODAL EDIT KEHADIRAN POLLING
+   Khusus modal Daftar Peserta Polling
+===================================================== */
+
+#pollingEditModal {
+  padding: 20px;
+  align-items: center;
+  justify-content: center;
+}
+
+#pollingEditModal .vp-modal-content {
+  width: min(100%, 600px);
+  max-width: 600px;
+  max-height: min(88vh, 720px);
+  overflow-y: auto;
+  border: 1px solid #e9dce0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(35, 15, 22, .24);
+}
+
+#pollingEditModal .vp-modal-header {
+  padding: 25px 28px 21px;
+  background: linear-gradient(135deg, #fff, #fff7f8);
+  border-bottom: 1px solid #f0e6e9;
+}
+
+#pollingEditModal .vp-modal-header h2 {
+  margin: 9px 0 7px;
+  color: #292d35;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+#pollingEditModal .vp-modal-header p {
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#pollingEditModal .vp-modal-close {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #f9e9ed;
+  color: #991b32;
+  font-size: 24px;
+  transition: .2s;
+}
+
+#pollingEditModal .vp-modal-close:hover {
+  background: #991b32;
+  color: #fff;
+}
+
+/* Area form */
+#pollingEditModal #pollingEditForm {
+  padding: 25px 28px 28px;
+}
+
+/* Jarak antar kolom */
+#pollingEditModal #pollingEditForm .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 19px;
+}
+
+/* Label */
+#pollingEditModal #pollingEditForm label {
+  display: block;
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Input dan select */
+#pollingEditModal #pollingEditForm input,
+#pollingEditModal #pollingEditForm select {
+  display: block;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #dce1e8;
+  border-radius: 10px;
+  background: #fff;
+  color: #303846;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+#pollingEditModal #pollingEditForm input[readonly] {
+  background: #f5f6f8;
+  color: #667085;
+  cursor: default;
+}
+
+#pollingEditModal #pollingEditForm input:focus,
+#pollingEditModal #pollingEditForm select:focus {
+  border-color: #991b32;
+  box-shadow: 0 0 0 3px rgba(153, 27, 50, .10);
+}
+
+/* Pesan berhasil dan gagal */
+#pollingEditModal #pollingEditMessage {
+  margin: 0 0 17px;
+  line-height: 1.6;
+  font-size: 12px;
+}
+
+#pollingEditModal #pollingEditMessage:empty {
+  display: none;
+}
+
+#pollingEditModal #pollingEditMessage.error,
+#pollingEditModal #pollingEditMessage.success {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 9px;
+}
+
+#pollingEditModal #pollingEditMessage.error {
+  background: #fff0f0;
+  border: 1px solid #f5cccc;
+  color: #a32132;
+}
+
+#pollingEditModal #pollingEditMessage.success {
+  background: #eaf8ef;
+  border: 1px solid #c7ead2;
+  color: #18713b;
+}
+
+/* Tombol form */
+#pollingEditModal #pollingEditForm .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 11px;
+  margin: 22px 0 0;
+}
+
+#pollingEditModal #pollingEditSave {
+  width: auto;
+  min-width: 190px;
+  height: 46px;
+  margin: 0;
+  padding: 0 22px;
+  border: 1px solid #991b32;
+  border-radius: 10px;
+  background: #991b32;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#pollingEditModal #pollingEditSave:hover {
+  background: #741326;
+}
+
+#pollingEditModal #pollingEditSave:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+#pollingEditModal #pollingEditCancel {
+  min-width: 95px;
+  height: 46px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid #dce1e8;
+  border-radius: 10px;
+  background: #fff;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#pollingEditModal #pollingEditCancel:hover {
+  background: #f5f6f8;
+}
+
+/* Tampilan HP */
+@media (max-width: 600px) {
+  #pollingEditModal {
+    padding: 10px;
+  }
+
+  #pollingEditModal .vp-modal-content {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 14px;
+  }
+
+  #pollingEditModal .vp-modal-header {
+    padding: 19px 18px;
+  }
+
+  #pollingEditModal .vp-modal-header h2 {
+    font-size: 18px;
+  }
+
+  #pollingEditModal #pollingEditForm {
+    padding: 20px 18px 22px;
+  }
+
+  #pollingEditModal #pollingEditForm .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  #pollingEditModal #pollingEditSave,
+  #pollingEditModal #pollingEditCancel {
+    width: 100%;
+  }
+}
