@@ -1215,17 +1215,13 @@ function renderPollingTable(rows) {
   }).join("");
 }
 
-// ============================================
-// MODAL EDIT KEHADIRAN POLLING
-// ============================================
-function closePollingEditModal() {
-  document.getElementById("pollingEditModal").hidden = true;
-  document.getElementById("pollingEditForm").reset();
-  document.getElementById("pollingEditMessage").textContent = "";
-}
 
+// ============================================
+// PAGINATION DAFTAR PESERTA POLLING
+// ============================================
 function renderPollingPagination() {
   const container = pollingElement("pollingPagination");
+  if (!container) return;
 
   container.innerHTML = "";
 
@@ -1247,6 +1243,10 @@ function renderPollingPagination() {
 
     button.addEventListener("click", () => {
       pollingState.page = page;
+      loadPollingParticipants();
+    });
+
+    container.appendChild(button);
   }
 
   pollingElement("pollingPrev").disabled =
