@@ -1020,27 +1020,27 @@ function closePollingEditModal() {
 // SIMPAN PERUBAHAN KEHADIRAN
 // ============================================
 
+
 async function savePollingAttendanceEdit(event) {
   event.preventDefault();
 
-  const responseId =
-    document.getElementById("pollingEditResponseId").value;
+  const responseId = document
+    .getElementById("pollingEditResponseId").value;
 
-  const kehadiran =
-    document.getElementById("pollingEditKehadiran").value;
+  const kehadiran = document
+    .getElementById("pollingEditKehadiran").value;
 
-  const button =
-    document.getElementById("pollingEditSave");
-
-  const message =
-    document.getElementById("pollingEditMessage");
+  const button = document.getElementById("pollingEditSave");
+  const message = document.getElementById("pollingEditMessage");
 
   if (!responseId) {
+    message.className = "message error";
     message.textContent = "ID jawaban polling tidak ditemukan.";
     return;
   }
 
   if (!["Hadir", "Tidak Hadir"].includes(kehadiran)) {
+    message.className = "message error";
     message.textContent = "Status kehadiran tidak valid.";
     return;
   }
@@ -1048,35 +1048,38 @@ async function savePollingAttendanceEdit(event) {
   button.disabled = true;
   button.textContent = "Menyimpan...";
 
+  message.className = "message";
+  message.textContent = "";
+
   try {
-    const { data, error } = await supabaseClient
-      .from("polling_responses")
-      .update({
-        kehadiran: kehadiran
-      })
-      .eq("id", responseId)
-      .select("id")
-      .maybeSingle();
+    const { data, error } = await supabaseClient.rpc(
+      "admin_update_polling_attendance",
+      {
+        p_response_id: responseId,
+        p_kehadiran: kehadiran
+      }
+    );
 
     if (error) throw error;
 
-    if (!data) {
-      throw new Error(
-        "Data tidak berubah. Periksa hak akses admin dan ID jawaban."
-      );
+    if (!data || data.success !== true) {
+      throw new Error("Server tidak mengonfirmasi perubahan data.");
     }
 
-    message.textContent = "Perubahan berhasil disimpan.";
-
-    closePollingEditModal();
+    message.className = "message success";
+    message.textContent = "Kehadiran berhasil diperbarui.";
 
     await loadPollingParticipants();
     await loadEvents();
+
+    closePollingEditModal();
 
     alert("Kehadiran peserta berhasil diperbarui.");
 
   } catch (error) {
     console.error("EDIT KEHADIRAN POLLING:", error);
+
+    message.className = "message error";
     message.textContent =
       "Gagal menyimpan perubahan: " + error.message;
 
