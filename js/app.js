@@ -1005,15 +1005,20 @@ function openPollingEditModal(responseId) {
   document.getElementById("pollingEditKehadiran").value =
     row.kehadiran || "Hadir";
 
-  document.getElementById("pollingEditMessage").textContent = "";
+  const message = document.getElementById("pollingEditMessage");
+message.textContent = "";
+message.className = "message";
 
-  document.getElementById("pollingEditModal").hidden = false;
+document.getElementById("pollingEditModal").hidden = false;
 }
 
 function closePollingEditModal() {
   document.getElementById("pollingEditModal").hidden = true;
   document.getElementById("pollingEditForm").reset();
-  document.getElementById("pollingEditMessage").textContent = "";
+
+  const message = document.getElementById("pollingEditMessage");
+  message.textContent = "";
+  message.className = "message";
 }
 
 // ============================================
