@@ -935,6 +935,8 @@ const pollingState = {
   loading: false
 };
 
+// Menyimpan data respons polling berdasarkan ID respons
+const pollingRowsById = new Map();
 function pollingElement(id) {
   return document.getElementById(id);
 }
@@ -1323,8 +1325,24 @@ async function loadPollingParticipants() {
     // RPC mengembalikan objek berisi data, page, total, page_size,
     // dan total_pages sesuai hasil pengujian sebelumnya.
     const rows = Array.isArray(result.data) ? result.data : [];
-    console.log("DATA RPC PESERTA POLLING:", rows);
+
+// Kosongkan penyimpanan sebelum mengisi data terbaru
+pollingRowsById.clear();
+
+// Simpan data berdasarkan ID respons polling
+rows.forEach(row => {
+  if (row.response_id) {
+    pollingRowsById.set(String(row.response_id), row);
+  }
+});
+
+// Pemeriksaan data RPC
+console.log("DATA RPC PESERTA POLLING:", rows);
 console.log("FIELD BARIS PERTAMA:", rows[0]);
+console.log(
+  "ID RESPONS POLLING:",
+  rows.map(row => row.response_id)
+);
 
     pollingState.total = Number(result.total || 0);
     pollingState.page = Number(result.page || pollingState.page);
