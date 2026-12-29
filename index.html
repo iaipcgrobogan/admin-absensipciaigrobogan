@@ -459,6 +459,82 @@
 
 </div>
 
+<!-- MODAL EDIT KEHADIRAN POLLING -->
+<div id="pollingEditModal" class="vp-modal" hidden>
+
+  <div class="vp-modal-backdrop" id="pollingEditBackdrop"></div>
+
+  <div class="vp-modal-content">
+
+    <div class="vp-modal-header">
+      <div>
+        <span class="eyebrow">PENGELOLAAN POLLING</span>
+        <h2>Edit Kehadiran Peserta</h2>
+        <p>Ubah konfirmasi kehadiran sesuai permintaan peserta.</p>
+      </div>
+
+      <button
+        type="button"
+        class="vp-modal-close"
+        id="pollingEditClose">
+        ×
+      </button>
+    </div>
+
+    <form id="pollingEditForm">
+
+      <input type="hidden" id="pollingEditResponseId">
+
+      <div class="form-group">
+        <label>Nama Peserta</label>
+        <input
+          type="text"
+          id="pollingEditNama"
+          readonly>
+      </div>
+
+      <div class="form-group">
+        <label>Nama Event</label>
+        <input
+          type="text"
+          id="pollingEditEvent"
+          readonly>
+      </div>
+
+      <div class="form-group">
+        <label for="pollingEditKehadiran">Konfirmasi Kehadiran</label>
+
+        <select id="pollingEditKehadiran" required>
+          <option value="Hadir">Hadir</option>
+          <option value="Tidak Hadir">Tidak Hadir</option>
+        </select>
+      </div>
+
+      <div id="pollingEditMessage" class="message"></div>
+
+      <div class="form-actions">
+
+        <button
+          type="submit"
+          id="pollingEditSave"
+          class="btn-primary">
+          Simpan Perubahan
+        </button>
+
+        <button
+          type="button"
+          id="pollingEditCancel"
+          class="btn-outline">
+          Batal
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+          
 <!-- ==========================================
      HALAMAN PENGATURAN PENDAFTARAN
 ========================================== -->
