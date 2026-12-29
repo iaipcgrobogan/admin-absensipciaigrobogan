@@ -1218,35 +1218,6 @@ function renderPollingTable(rows) {
 // ============================================
 // MODAL EDIT KEHADIRAN POLLING
 // ============================================
-
-function openPollingEditModal(responseId) {
-  const row = pollingRowsById.get(String(responseId));
-
-  if (!row) {
-    alert("Data polling tidak ditemukan. Muat ulang tabel.");
-    return;
-  }
-
-  document.getElementById("pollingEditResponseId").value =
-    responseId;
-
-  document.getElementById("pollingEditNama").value =
-    row.nama || "-";
-
-  document.getElementById("pollingEditEvent").value =
-    row.judul_event ||
-    row.nama_event ||
-    row.judul ||
-    "-";
-
-  document.getElementById("pollingEditKehadiran").value =
-    row.kehadiran || "Hadir";
-
-  document.getElementById("pollingEditMessage").textContent = "";
-
-  document.getElementById("pollingEditModal").hidden = false;
-}
-
 function closePollingEditModal() {
   document.getElementById("pollingEditModal").hidden = true;
   document.getElementById("pollingEditForm").reset();
@@ -1276,10 +1247,6 @@ function renderPollingPagination() {
 
     button.addEventListener("click", () => {
       pollingState.page = page;
-      loadPollingParticipants();
-    });
-
-    container.appendChild(button);
   }
 
   pollingElement("pollingPrev").disabled =
