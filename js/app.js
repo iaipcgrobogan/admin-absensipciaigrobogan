@@ -976,6 +976,171 @@ function pollingColumnLabel(key) {
   return labels[key] || key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 
+// ============================================
+// MODAL EDIT KEHADIRAN POLLING
+// ============================================
+
+function openPollingEditModal(responseId) {
+  const row = pollingRowsById.get(String(responseId));
+
+  if (!row) {
+    alert("Data polling tidak ditemukan. Muat ulang tabel.");
+    return;
+  }
+
+  document.getElementById("pollingEditResponseId").value =
+    responseId;
+
+  document.getElementById("pollingEditNama").value =
+    row.nama || "-";
+
+  document.getElementById("pollingEditEvent").value =
+    row.judul_event ||
+    row.nama_event ||
+    row.judul ||
+    "-";
+
+  document.getElementById("pollingEditKehadiran").value =
+    row.kehadiran || "Hadir";
+
+  document.getElementById("pollingEditMessage").textContent = "";
+
+  document.getElementById("pollingEditModal").hidden = false;
+}
+
+function closePollingEditModal() {
+  document.getElementById("pollingEditModal").hidden = true;
+  document.getElementById("pollingEditForm").reset();
+  document.getElementById("pollingEditMessage").textContent = "";
+}
+
+// ============================================
+// SIMPAN PERUBAHAN KEHADIRAN
+// ============================================
+
+async function savePollingAttendanceEdit(event) {
+  event.preventDefault();
+
+  const responseId =
+    document.getElementById("pollingEditResponseId").value;
+
+  const kehadiran =
+    document.getElementById("pollingEditKehadiran").value;
+
+  const button =
+    document.getElementById("pollingEditSave");
+
+  const message =
+    document.getElementById("pollingEditMessage");
+
+  if (!responseId) {
+    message.textContent = "ID jawaban polling tidak ditemukan.";
+    return;
+  }
+
+  if (!["Hadir", "Tidak Hadir"].includes(kehadiran)) {
+    message.textContent = "Status kehadiran tidak valid.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("polling_responses")
+      .update({
+        kehadiran: kehadiran
+      })
+      .eq("id", responseId)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error(
+        "Data tidak berubah. Periksa hak akses admin dan ID jawaban."
+      );
+    }
+
+    message.textContent = "Perubahan berhasil disimpan.";
+
+    closePollingEditModal();
+
+    await loadPollingParticipants();
+    await loadEvents();
+
+    alert("Kehadiran peserta berhasil diperbarui.");
+
+  } catch (error) {
+    console.error("EDIT KEHADIRAN POLLING:", error);
+    message.textContent =
+      "Gagal menyimpan perubahan: " + error.message;
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simpan Perubahan";
+  }
+}
+
+// ============================================
+// HAPUS CATATAN KEHADIRAN POLLING
+// ============================================
+
+async function deletePollingAttendance(responseId) {
+  if (!responseId) {
+    alert("ID jawaban polling tidak ditemukan.");
+    return;
+  }
+
+  const row = pollingRowsById.get(String(responseId));
+
+  if (!row) {
+    alert("Data peserta tidak ditemukan.");
+    return;
+  }
+
+  const nama = row.nama || "peserta";
+
+  const yakin = confirm(
+    `Yakin ingin menghapus catatan kehadiran ${nama}?\n\n` +
+    "Yang dihapus hanya jawaban polling pada kegiatan ini. " +
+    "Identitas anggota di Master Anggota tidak akan dihapus."
+  );
+
+  if (!yakin) return;
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("polling_responses")
+      .delete()
+      .eq("id", responseId)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error(
+        "Data tidak terhapus. Periksa hak akses admin dan ID jawaban."
+      );
+    }
+
+    alert("Catatan kehadiran berhasil dihapus.");
+
+    await loadPollingParticipants();
+    await loadEvents();
+
+  } catch (error) {
+    console.error("HAPUS KEHADIRAN POLLING:", error);
+
+    alert(
+      "Gagal menghapus catatan kehadiran: " + error.message
+    );
+  }
+}
+
 function renderPollingTable(rows) {
   const head = pollingElement("pollingTableHead");
   const body = pollingElement("pollingTableBody");
@@ -1010,6 +1175,44 @@ function renderPollingTable(rows) {
       ${columns.map(key => `<td>${pollingCellValue(row[key])}</td>`).join("")}
     </tr>
   `).join("");
+}
+
+// ============================================
+// MODAL EDIT KEHADIRAN POLLING
+// ============================================
+
+function openPollingEditModal(responseId) {
+  const row = pollingRowsById.get(String(responseId));
+
+  if (!row) {
+    alert("Data polling tidak ditemukan. Muat ulang tabel.");
+    return;
+  }
+
+  document.getElementById("pollingEditResponseId").value =
+    responseId;
+
+  document.getElementById("pollingEditNama").value =
+    row.nama || "-";
+
+  document.getElementById("pollingEditEvent").value =
+    row.judul_event ||
+    row.nama_event ||
+    row.judul ||
+    "-";
+
+  document.getElementById("pollingEditKehadiran").value =
+    row.kehadiran || "Hadir";
+
+  document.getElementById("pollingEditMessage").textContent = "";
+
+  document.getElementById("pollingEditModal").hidden = false;
+}
+
+function closePollingEditModal() {
+  document.getElementById("pollingEditModal").hidden = true;
+  document.getElementById("pollingEditForm").reset();
+  document.getElementById("pollingEditMessage").textContent = "";
 }
 
 function renderPollingPagination() {
@@ -1154,6 +1357,58 @@ pollingElement("pollingNext").addEventListener("click", () => {
     loadPollingParticipants();
   }
 });
+
+// ============================================
+// EVENT LISTENER EDIT DAN HAPUS KEHADIRAN
+// ============================================
+
+// Klik tombol Edit atau Hapus pada tabel
+pollingElement("pollingTableBody").addEventListener("click", event => {
+
+  const editButton = event.target.closest("[data-polling-edit]");
+
+  if (editButton) {
+    const id = editButton.dataset.pollingEdit;
+
+    if (id) {
+      openPollingEditModal(id);
+    }
+
+    return;
+  }
+
+  const deleteButton = event.target.closest("[data-polling-delete]");
+
+  if (deleteButton) {
+    const id = deleteButton.dataset.pollingDelete;
+
+    if (id) {
+      deletePollingAttendance(id);
+    }
+  }
+});
+
+// Simpan perubahan dari modal
+pollingElement("pollingEditForm").addEventListener(
+  "submit",
+  savePollingAttendanceEdit
+);
+
+// Tutup modal
+pollingElement("pollingEditClose").addEventListener(
+  "click",
+  closePollingEditModal
+);
+
+pollingElement("pollingEditCancel").addEventListener(
+  "click",
+  closePollingEditModal
+);
+
+pollingElement("pollingEditBackdrop").addEventListener(
+  "click",
+  closePollingEditModal
+);
 
 // ============================================
 // HUBUNGKAN FORM SIMPAN DAN EDIT EVENT POLLING
