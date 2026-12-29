@@ -1141,6 +1141,7 @@ async function deletePollingAttendance(responseId) {
   }
 }
 
+
 function renderPollingTable(rows) {
   const head = pollingElement("pollingTableHead");
   const body = pollingElement("pollingTableBody");
@@ -1149,7 +1150,7 @@ function renderPollingTable(rows) {
     head.innerHTML = "";
     body.innerHTML = `
       <tr>
-        <td colspan="10" style="text-align:center;padding:30px">
+        <td colspan="20" style="text-align:center;padding:30px">
           Belum ada data peserta polling.
         </td>
       </tr>
@@ -1157,24 +1158,59 @@ function renderPollingTable(rows) {
     return;
   }
 
-  // Kolom dibuat berdasarkan field yang benar-benar dikembalikan RPC.
   const columns = Object.keys(rows[0]);
 
   head.innerHTML = `
     <tr>
       <th>No.</th>
-      ${columns.map(key => `<th>${escapeHTML(pollingColumnLabel(key))}</th>`).join("")}
+      ${columns.map(key =>
+        `<th>${escapeHTML(pollingColumnLabel(key))}</th>`
+      ).join("")}
+      <th style="text-align:center;min-width:170px">Aksi</th>
     </tr>
   `;
 
-  const startNumber = (pollingState.page - 1) * pollingState.pageSize;
+  const startNumber =
+    (pollingState.page - 1) * pollingState.pageSize;
 
-  body.innerHTML = rows.map((row, index) => `
-    <tr>
-      <td>${startNumber + index + 1}</td>
-      ${columns.map(key => `<td>${pollingCellValue(row[key])}</td>`).join("")}
-    </tr>
-  `).join("");
+  body.innerHTML = rows.map((row, index) => {
+    // Jangan memakai anggota_id sebagai ID respons polling.
+    const responseId = row.response_id || null;
+
+    return `
+      <tr>
+        <td>${startNumber + index + 1}</td>
+
+        ${columns.map(key =>
+          `<td>${pollingCellValue(row[key])}</td>`
+        ).join("")}
+
+        <td style="text-align:center;min-width:170px">
+          <div class="action-buttons">
+            <button
+              type="button"
+              class="btn-edit"
+              data-polling-edit="${escapeHTML(responseId || "")}"
+              ${responseId ? "" : "disabled"}
+              title="${responseId ? "Edit Kehadiran" : "ID respons belum tersedia"}"
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              class="btn-danger"
+              data-polling-delete="${escapeHTML(responseId || "")}"
+              ${responseId ? "" : "disabled"}
+              title="${responseId ? "Hapus Kehadiran" : "ID respons belum tersedia"}"
+            >
+              Hapus
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
 }
 
 // ============================================
@@ -1287,6 +1323,8 @@ async function loadPollingParticipants() {
     // RPC mengembalikan objek berisi data, page, total, page_size,
     // dan total_pages sesuai hasil pengujian sebelumnya.
     const rows = Array.isArray(result.data) ? result.data : [];
+    console.log("DATA RPC PESERTA POLLING:", rows);
+console.log("FIELD BARIS PERTAMA:", rows[0]);
 
     pollingState.total = Number(result.total || 0);
     pollingState.page = Number(result.page || pollingState.page);
