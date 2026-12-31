@@ -635,6 +635,115 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 
 checkSession();
 
+// ============================================
+// KONFIGURASI UPLOAD FLYER POLLING
+// ============================================
+
+const POLLING_FLYER_BUCKET = "flyer-kegiatan";
+
+let currentPollingFlyerUrl = null;
+
+// ============================================
+// UPLOAD FLYER KE SUPABASE STORAGE
+// ============================================
+
+async function uploadPollingFlyer(file, eventCode) {
+  if (!file) return null;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error(
+      "Format flyer harus JPG, PNG, atau WEBP."
+    );
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error(
+      "Ukuran flyer maksimal 5 MB."
+    );
+  }
+
+  const extensions = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  };
+
+  const extension = extensions[file.type];
+
+  const safeCode = String(eventCode)
+    .replace(/[^a-zA-Z0-9_-]/g, "");
+
+  const filePath =
+    `${safeCode}/flyer-${Date.now()}.${extension}`;
+
+  const { data, error } = await supabaseClient
+    .storage
+    .from(POLLING_FLYER_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data: urlData } = supabaseClient
+    .storage
+    .from(POLLING_FLYER_BUCKET)
+    .getPublicUrl(data.path);
+
+  if (!urlData?.publicUrl) {
+    throw new Error(
+      "Gagal mendapatkan URL flyer."
+    );
+  }
+
+  return urlData.publicUrl;
+}
+
+// ============================================
+// PREVIEW FLYER POLLING
+// ============================================
+
+function showPollingFlyerPreview(url) {
+  const preview = document.getElementById(
+    "pollingFlyerPreview"
+  );
+
+  const image = document.getElementById(
+    "pollingFlyerPreviewImage"
+  );
+
+  if (!preview || !image) return;
+
+  if (!url) {
+    image.src = "";
+    preview.hidden = true;
+    return;
+  }
+
+  image.src = url;
+  preview.hidden = false;
+}
+
+function clearPollingFlyerSelection() {
+  const input = document.getElementById(
+    "pollingEventFlyer"
+  );
+
+  if (input) {
+    input.value = "";
+  }
+
+  // Kembali menampilkan flyer lama jika sedang edit.
+  showPollingFlyerPreview(currentPollingFlyerUrl);
+}
 
 // ============================================
 // PENGELOLAAN EVENT POLLING
@@ -662,18 +771,26 @@ function showPollingMessage(message, success = false) {
 }
 
 function resetPollingForm() {
-  const form = document.getElementById("pollingEventForm");
+  const form = document.getElementById(
+    "pollingEventForm"
+  );
+
   if (!form) return;
 
   form.reset();
 
   document.getElementById("pollingRowId").value = "";
   document.getElementById("pollingEventCode").value = "";
+
   document.getElementById("pollingFormTitle").textContent =
     "Buat Event Polling Baru";
 
   document.getElementById("pollingSaveButton").textContent =
     "Simpan Event";
+
+  currentPollingFlyerUrl = null;
+
+  showPollingFlyerPreview(null);
 
   showPollingMessage("");
 }
@@ -749,114 +866,174 @@ async function loadPollingManagement() {
 async function savePollingEvent(event) {
   event.preventDefault();
 
-  const button = document.getElementById("pollingSaveButton");
+  const button = document.getElementById(
+    "pollingSaveButton"
+  );
+
   button.disabled = true;
   button.textContent = "Menyimpan...";
 
   try {
-    const rowId = document.getElementById("pollingRowId").value;
+    const rowId = document.getElementById(
+      "pollingRowId"
+    ).value;
 
-    const kodeEvent = document
-      .getElementById("pollingEventCode").value.trim();
+    const kodeEvent = document.getElementById(
+      "pollingEventCode"
+    ).value.trim();
 
-    const judul = document
-      .getElementById("pollingEventTitle").value.trim();
+    const judul = document.getElementById(
+      "pollingEventTitle"
+    ).value.trim();
 
-    const tanggal = document
-      .getElementById("pollingEventDate").value;
+    const tanggal = document.getElementById(
+      "pollingEventDate"
+    ).value;
 
-    const batasInput = document
-      .getElementById("pollingEventDeadline").value;
+    const batasInput = document.getElementById(
+      "pollingEventDeadline"
+    ).value;
 
-    const status = document
-      .getElementById("pollingEventStatus").value;
+    const status = document.getElementById(
+      "pollingEventStatus"
+    ).value;
+
+    const flyerInput = document.getElementById(
+      "pollingEventFlyer"
+    );
+
+    const flyerFile = flyerInput?.files?.[0] || null;
 
     if (!judul || !tanggal) {
-      throw new Error("Nama event dan tanggal wajib diisi.");
+      throw new Error(
+        "Nama event dan tanggal wajib diisi."
+      );
     }
 
     const batasWaktu = batasInput
       ? new Date(batasInput).toISOString()
       : null;
 
-    let data;
-    let error;
+    // Tentukan kode event.
+    const eventCode = rowId
+      ? kodeEvent
+      : generatePollingCode();
+
+    if (!eventCode) {
+      throw new Error(
+        "Kode event tidak ditemukan."
+      );
+    }
+
+    // ========================================
+    // UPLOAD FLYER JIKA ADA FILE BARU
+    // ========================================
+
+    let flyerUrl = null;
+
+    if (flyerFile) {
+      button.textContent = "Mengunggah flyer...";
+
+      flyerUrl = await uploadPollingFlyer(
+        flyerFile,
+        eventCode
+      );
+    }
+
+    // ========================================
+    // SIMPAN / UPDATE DATA EVENT
+    // ========================================
+
+    button.textContent = "Menyimpan data event...";
+
+    const payload = {
+      p_id_event: eventCode,
+      p_judul: judul,
+      p_tanggal: tanggal,
+      p_status_event: status,
+      p_batas_waktu: batasWaktu,
+      p_flyer_url: flyerUrl
+    };
+
+    let result;
 
     if (rowId) {
-      // UPDATE EVENT MELALUI RPC
-      if (!kodeEvent) {
-        throw new Error("Kode event tidak ditemukan. Silakan klik Edit kembali.");
-      }
-
-      const result = await supabaseClient.rpc(
-        "rpc_edit_event_polling",
-        {
-          p_id_event: kodeEvent,
-          p_judul: judul,
-          p_tanggal: tanggal,
-          p_status_event: status,
-          p_batas_waktu: batasWaktu
-        }
-      );
-
-      data = result.data;
-      error = result.error;
-
-      if (error) throw error;
-
-      resetPollingForm();
-      showPollingMessage(
-        data?.message || "Event berhasil diperbarui.",
-        true
+      // EDIT EVENT
+      result = await supabaseClient.rpc(
+        "rpc_edit_event_polling_v2",
+        payload
       );
 
     } else {
-      // TAMBAH EVENT BARU MELALUI RPC
-      const kodeBaru = generatePollingCode();
-
-      const result = await supabaseClient.rpc(
-        "rpc_simpan_event_polling",
-        {
-          p_id_event: kodeBaru,
-          p_judul: judul,
-          p_tanggal: tanggal,
-          p_status_event: status,
-          p_batas_waktu: batasWaktu
-        }
-      );
-
-      data = result.data;
-      error = result.error;
-
-      if (error) throw error;
-
-      resetPollingForm();
-      showPollingMessage(
-        data?.message || "Event berhasil dibuat.",
-        true
+      // EVENT BARU
+      result = await supabaseClient.rpc(
+        "rpc_simpan_event_polling_v2",
+        payload
       );
     }
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    const response = firstRow(result.data);
+
+    if (!response || response.success !== true) {
+      throw new Error(
+        response?.message ||
+        "Gagal menyimpan data event polling."
+      );
+    }
+
+    // ========================================
+    // BERHASIL
+    // ========================================
+
+    resetPollingForm();
+
+    showPollingMessage(
+      response.message ||
+      "Data event berhasil disimpan.",
+      true
+    );
 
     await loadPollingManagement();
     await loadEvents();
 
   } catch (error) {
-    console.error("Gagal menyimpan event:", error);
-    showPollingMessage(
-      error.message || "Gagal menyimpan event."
+    console.error(
+      "Gagal menyimpan event polling:",
+      error
     );
+
+    showPollingMessage(
+      error.message ||
+      "Gagal menyimpan event polling."
+    );
+
   } finally {
     button.disabled = false;
-    button.textContent = "Simpan Event";
+
+    button.textContent =
+      document.getElementById("pollingRowId").value
+        ? "Simpan Perubahan"
+        : "Simpan Event";
   }
 }
-
 
 async function editPollingEvent(id) {
   try {
     const { data, error } = await supabaseClient
       .from("polling_events")
-      .select("id,id_event,judul,tanggal,status_event,batas_waktu")
+      .select(`
+        id,
+        id_event,
+        judul,
+        tanggal,
+        status_event,
+        batas_waktu,
+        flyer_url
+      `)
       .eq("id", id)
       .single();
 
@@ -879,8 +1056,19 @@ async function editPollingEvent(id) {
 
     document.getElementById("pollingEventDeadline").value =
       data.batas_waktu
-        ? new Date(data.batas_waktu).toISOString().slice(0, 16)
+        ? new Date(data.batas_waktu)
+            .toISOString()
+            .slice(0, 16)
         : "";
+
+    // Simpan URL flyer lama untuk mempertahankannya.
+    currentPollingFlyerUrl = data.flyer_url || null;
+
+    // Kosongkan input file agar tidak membawa pilihan sebelumnya.
+    document.getElementById("pollingEventFlyer").value = "";
+
+    // Tampilkan flyer lama jika tersedia.
+    showPollingFlyerPreview(currentPollingFlyerUrl);
 
     document.getElementById("pollingFormTitle").textContent =
       "Edit Event Polling";
@@ -889,13 +1077,22 @@ async function editPollingEvent(id) {
       "Simpan Perubahan";
 
     document.getElementById("pollingManagement")
-      .scrollIntoView({ behavior: "smooth" });
+      .scrollIntoView({
+        behavior: "smooth"
+      });
 
     showPollingMessage("");
 
   } catch (error) {
-    console.error("Gagal mengambil data event:", error);
-    alert("Gagal mengambil data event: " + error.message);
+    console.error(
+      "Gagal mengambil data event:",
+      error
+    );
+
+    alert(
+      "Gagal mengambil data event: " +
+      error.message
+    );
   }
 }
 
@@ -1445,11 +1642,78 @@ pollingElement("pollingEditBackdrop").addEventListener(
 // ============================================
 
 document.addEventListener("DOMContentLoaded", function () {
-  const pollingForm = document.getElementById("pollingEventForm");
 
+  const pollingForm = document.getElementById(
+    "pollingEventForm"
+  );
+
+  const flyerInput = document.getElementById(
+    "pollingEventFlyer"
+  );
+
+  const flyerRemove = document.getElementById(
+    "pollingFlyerRemove"
+  );
+
+  // Submit form event polling.
   if (pollingForm) {
-    pollingForm.addEventListener("submit", savePollingEvent);
+    pollingForm.addEventListener(
+      "submit",
+      savePollingEvent
+    );
   }
+
+  // Preview saat memilih file flyer.
+  if (flyerInput) {
+    flyerInput.addEventListener("change", function () {
+
+      const file = this.files?.[0];
+
+      if (!file) {
+        showPollingFlyerPreview(
+          currentPollingFlyerUrl
+        );
+        return;
+      }
+
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        alert(
+          "Format flyer harus JPG, PNG, atau WEBP."
+        );
+
+        clearPollingFlyerSelection();
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        alert(
+          "Ukuran flyer maksimal 5 MB."
+        );
+
+        clearPollingFlyerSelection();
+        return;
+      }
+
+      const previewUrl = URL.createObjectURL(file);
+
+      showPollingFlyerPreview(previewUrl);
+    });
+  }
+
+  // Batalkan pilihan flyer baru.
+  if (flyerRemove) {
+    flyerRemove.addEventListener(
+      "click",
+      clearPollingFlyerSelection
+    );
+  }
+
 });
 
 
