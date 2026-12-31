@@ -647,6 +647,44 @@
             rows="3" placeholder="Keterangan kegiatan (opsional)"></textarea>
         </div>
 
+        <!-- UPLOAD FLYER PENDAFTARAN -->
+<div class="form-group flyer-upload-group"
+     style="grid-column:1/-1">
+
+  <label for="pendaftaranFlyer">
+    Flyer Kegiatan
+  </label>
+
+  <input
+    type="file"
+    id="pendaftaranFlyer"
+    accept="image/jpeg,image/png,image/webp"
+  >
+
+  <small>
+    Format JPG, PNG, WEBP. Maksimal 5 MB.
+  </small>
+
+  <div id="pendaftaranFlyerPreview" hidden>
+    <p>Preview Flyer:</p>
+
+    <img
+      id="pendaftaranFlyerPreviewImage"
+      src=""
+      alt="Preview Flyer Pendaftaran"
+    >
+
+    <button
+      type="button"
+      id="pendaftaranFlyerRemove"
+      class="btn-outline"
+    >
+      Batalkan Flyer
+    </button>
+  </div>
+
+</div>
+
       </div>
 
       <div class="form-actions">
