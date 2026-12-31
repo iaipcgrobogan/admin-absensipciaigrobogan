@@ -3105,3 +3105,49 @@ footer {
     max-height: 240px;
   }
 }
+
+/* ==========================================
+   FLYER EVENT PENDAFTARAN
+========================================== */
+
+.flyer-upload-group input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed #cbd2dc;
+  border-radius: 9px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.flyer-upload-group small {
+  display: block;
+  margin-top: 7px;
+  color: #687386;
+  font-size: 12px;
+}
+
+#pendaftaranFlyerPreview {
+  margin-top: 16px;
+  padding: 15px;
+  background: #f8fafc;
+  border: 1px solid #dce1e8;
+  border-radius: 10px;
+}
+
+#pendaftaranFlyerPreview p {
+  margin: 0 0 12px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+#pendaftaranFlyerPreviewImage {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  max-height: 350px;
+  object-fit: contain;
+  object-position: center;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: #fff;
+}
