@@ -642,6 +642,8 @@ checkSession();
 const POLLING_FLYER_BUCKET = "flyer-kegiatan";
 
 let currentPollingFlyerUrl = null;
+// URL flyer event pendaftaran yang sedang diedit
+let currentPendaftaranFlyerUrl = null;
 
 // ============================================
 // UPLOAD FLYER KE SUPABASE STORAGE
@@ -743,6 +745,47 @@ function clearPollingFlyerSelection() {
 
   // Kembali menampilkan flyer lama jika sedang edit.
   showPollingFlyerPreview(currentPollingFlyerUrl);
+}
+
+// ============================================
+// PREVIEW FLYER PENDAFTARAN
+// ============================================
+
+function showPendaftaranFlyerPreview(url) {
+  const preview = document.getElementById(
+    "pendaftaranFlyerPreview"
+  );
+
+  const image = document.getElementById(
+    "pendaftaranFlyerPreviewImage"
+  );
+
+  if (!preview || !image) return;
+
+  if (!url) {
+    image.src = "";
+    preview.hidden = true;
+    return;
+  }
+
+  image.src = url;
+  preview.hidden = false;
+}
+
+
+function clearPendaftaranFlyerSelection() {
+  const input = document.getElementById(
+    "pendaftaranFlyer"
+  );
+
+  if (input) {
+    input.value = "";
+  }
+
+  // Jika sedang edit, tampilkan kembali flyer lama.
+  showPendaftaranFlyerPreview(
+    currentPendaftaranFlyerUrl
+  );
 }
 
 // ============================================
@@ -1714,6 +1757,68 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   }
 
+  // ============================================
+// EVENT LISTENER FLYER PENDAFTARAN
+// ============================================
+
+const pendaftaranFlyerInput =
+  document.getElementById("pendaftaranFlyer");
+
+if (pendaftaranFlyerInput) {
+  pendaftaranFlyerInput.addEventListener(
+    "change",
+    function () {
+
+      const file = this.files?.[0];
+
+      if (!file) {
+        showPendaftaranFlyerPreview(
+          currentPendaftaranFlyerUrl
+        );
+        return;
+      }
+
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        alert(
+          "Format flyer harus JPG, PNG, atau WEBP."
+        );
+
+        clearPendaftaranFlyerSelection();
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        alert(
+          "Ukuran flyer maksimal 5 MB."
+        );
+
+        clearPendaftaranFlyerSelection();
+        return;
+      }
+
+      const previewUrl = URL.createObjectURL(file);
+
+      showPendaftaranFlyerPreview(previewUrl);
+    }
+  );
+}
+
+const pendaftaranFlyerRemove =
+  document.getElementById("pendaftaranFlyerRemove");
+
+if (pendaftaranFlyerRemove) {
+  pendaftaranFlyerRemove.addEventListener(
+    "click",
+    clearPendaftaranFlyerSelection
+  );
+}
+
 });
 
 
@@ -1747,25 +1852,41 @@ function showPendaftaranMessage(message, success = false) {
 
 
 function resetPendaftaranForm() {
-  const form = document.getElementById("pendaftaranEventForm");
+  const form = document.getElementById(
+    "pendaftaranEventForm"
+  );
+
   if (!form) return;
 
   form.reset();
 
-  document.getElementById("pendaftaranRowId").value = "";
-  document.getElementById("pendaftaranKode").value = "";
+  document.getElementById(
+    "pendaftaranRowId"
+  ).value = "";
 
-  document.getElementById("pendaftaranBiaya").value = "0";
+  document.getElementById(
+    "pendaftaranKode"
+  ).value = "";
 
-  document.getElementById("pendaftaranFormTitle").textContent =
-    "Buat Event Pendaftaran Baru";
+  document.getElementById(
+    "pendaftaranBiaya"
+  ).value = "0";
 
-  document.getElementById("pendaftaranSaveButton").textContent =
-    "Simpan Event";
+  document.getElementById(
+    "pendaftaranFormTitle"
+  ).textContent = "Buat Event Pendaftaran Baru";
+
+  document.getElementById(
+    "pendaftaranSaveButton"
+  ).textContent = "Simpan Event";
+
+  // Reset flyer
+  currentPendaftaranFlyerUrl = null;
+
+  showPendaftaranFlyerPreview(null);
 
   showPendaftaranMessage("");
 }
-
 
 // =====================================================
 // MEMUAT DAFTAR EVENT PENDAFTARAN
@@ -1938,6 +2059,25 @@ async function savePendaftaranEvent(event) {
       "pendaftaranStatus"
     ).value;
 
+    const flyerFile = document.getElementById(
+  "pendaftaranFlyer"
+).files?.[0] || null;
+
+// Pertahankan flyer lama saat edit.
+let flyerUrl = id
+  ? currentPendaftaranFlyerUrl
+  : null;
+
+// Upload flyer baru jika dipilih.
+if (flyerFile) {
+  button.textContent = "Mengunggah Flyer...";
+
+  flyerUrl = await uploadPollingFlyer(
+    flyerFile,
+    kode
+  );
+}
+
     if (!judul || !tanggalMulai || !tanggalSelesai) {
       throw new Error(
         "Nama event dan tanggal mulai serta selesai wajib diisi."
@@ -1969,7 +2109,8 @@ async function savePendaftaranEvent(event) {
         p_tanggal_selesai: tanggalSelesai,
         p_batas_pendaftaran: batasWaktu,
         p_biaya: biaya,
-        p_status: status
+        p_status: status,
+        p_flyer_url: flyerUrl
       }
     );
 
@@ -2069,6 +2210,20 @@ async function editPendaftaranEvent(id) {
 
     document.getElementById("pendaftaranStatus").value =
       event.status_pendaftaran || "DITUTUP";
+
+    // Simpan URL flyer lama.
+currentPendaftaranFlyerUrl =
+  event.flyer_url || null;
+
+// Kosongkan pilihan file sebelumnya.
+document.getElementById(
+  "pendaftaranFlyer"
+).value = "";
+
+// Tampilkan flyer lama saat edit.
+showPendaftaranFlyerPreview(
+  currentPendaftaranFlyerUrl
+);
 
     // Ubah judul dan tombol form
     document.getElementById("pendaftaranFormTitle").textContent =
