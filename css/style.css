@@ -3049,3 +3049,59 @@ footer {
     width: 100%;
   }
 }
+
+
+/* =========================================
+   PREVIEW FLYER KEGIATAN
+========================================= */
+
+.form-group-full {
+  grid-column: 1 / -1;
+}
+
+#pollingEventFlyer {
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.form-group small {
+  display: block;
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.flyer-preview {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.flyer-preview img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  max-height: 320px;
+  object-fit: contain;
+  margin: 0 auto 12px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.flyer-preview button {
+  display: block;
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  .flyer-preview img {
+    max-height: 240px;
+  }
+}
