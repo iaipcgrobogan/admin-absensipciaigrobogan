@@ -305,6 +305,40 @@
             placeholder="Masukkan nama kegiatan" required>
         </div>
 
+        
+<div class="form-group form-group-full">
+  <label for="pollingEventFlyer">
+    Flyer Kegiatan
+  </label>
+
+  <input
+    type="file"
+    id="pollingEventFlyer"
+    accept="image/jpeg,image/png,image/webp"
+  >
+
+  <small>
+    Format JPG, PNG, atau WEBP. Maksimal 5 MB.
+    Upload cukup satu kali untuk satu kegiatan.
+  </small>
+
+  <div id="pollingFlyerPreview" class="flyer-preview" hidden>
+    <img
+      id="pollingFlyerPreviewImage"
+      src=""
+      alt="Preview flyer kegiatan"
+    >
+
+    <button
+      type="button"
+      id="pollingFlyerRemove"
+      class="btn-outline"
+    >
+      Batalkan pilihan gambar
+    </button>
+  </div>
+</div>
+
         <div class="form-group">
           <label for="pollingEventDate">Tanggal Event *</label>
           <input id="pollingEventDate" type="date" required>
