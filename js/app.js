@@ -5005,21 +5005,21 @@ abElement("paShowing").textContent =
   rows.length.toLocaleString("id-ID");
 
 
-    body.innerHTML = rows.map((row, index) => `
-      <tr>
-        <td>${(absensiListState.page - 1) * absensiListState.pageSize + index + 1}</td>
-        <td>${escapeHTML(row.nomor_pendaftaran || "-")}</td>
-        <td>
-          <strong>${escapeHTML(row.nama || "-")}</strong><br>
-          <small>${escapeHTML(row.nomor_anggota || "-")}</small>
-        </td>
-        <td>${escapeHTML(row.nama_event || "-")}</td>
-        <td>${abFormatTanggal(row.tanggal_absensi)}</td>
-        <td>${escapeHTML(row.jam_masuk || "-")}</td>
-        <td>${abStatusKehadiran(row.status_kehadiran)}</td>
-        <td>${abStatusVerifikasi(row.status_verifikasi)}</td>
-      </tr>
-    `).join("");
+    
+body.innerHTML = rows.map((row, index) => `
+  <tr>
+    <td>${(absensiListState.page - 1) * absensiListState.pageSize + index + 1}</td>
+    <td>${escapeHTML(row.nomor_pendaftaran || "-")}</td>
+    <td><strong>${escapeHTML(row.nama || "-")}</strong></td>
+    <td>${escapeHTML(row.nik || "-")}</td>
+    <td>${escapeHTML(row.email || "-")}</td>
+    <td>${escapeHTML(row.nama_event || "-")}</td>
+    <td>${abFormatTanggal(row.tanggal_absensi)}</td>
+    <td>${escapeHTML(row.jam_masuk || "-")}</td>
+    <td>${abStatusKehadiran(row.status_kehadiran)}</td>
+    <td>${abStatusVerifikasi(row.status_verifikasi)}</td>
+  </tr>
+`).join("");
 
     message.textContent = rows.length
       ? `Menampilkan ${rows.length} dari ${absensiListState.total} catatan absensi.`
@@ -5165,26 +5165,26 @@ async function loadVerifikasiAbsensi() {
     verifikasiAbsensiState.totalPages =
       Number(result?.total_pages || 0);
 
-    body.innerHTML = rows.map((row, index) => `
-      <tr>
-        <td>${(verifikasiAbsensiState.page - 1) * verifikasiAbsensiState.pageSize + index + 1}</td>
-        <td>
-          <strong>${escapeHTML(row.nama || "-")}</strong><br>
-          <small>${escapeHTML(row.nomor_anggota || "-")}</small>
-        </td>
-        <td>${escapeHTML(row.nama_event || "-")}</td>
-        <td>${abFormatTanggal(row.tanggal_absensi)}</td>
-        <td>${abStatusKehadiran(row.status_kehadiran)}</td>
-        <td>${abStatusVerifikasi(row.status_verifikasi)}</td>
-        <td>
-          <button type="button"
-            class="btn-outline"
-            data-va-detail="${escapeHTML(row.id)}">
-            Periksa Detail
-          </button>
-        </td>
-      </tr>
-    `).join("");
+    
+body.innerHTML = rows.map((row, index) => `
+  <tr>
+    <td>${(verifikasiAbsensiState.page - 1) * verifikasiAbsensiState.pageSize + index + 1}</td>
+    <td><strong>${escapeHTML(row.nama || "-")}</strong></td>
+    <td>${escapeHTML(row.nik || "-")}</td>
+    <td>${escapeHTML(row.email || "-")}</td>
+    <td>${escapeHTML(row.nama_event || "-")}</td>
+    <td>${abFormatTanggal(row.tanggal_absensi)}</td>
+    <td>${abStatusKehadiran(row.status_kehadiran)}</td>
+    <td>${abStatusVerifikasi(row.status_verifikasi)}</td>
+    <td>
+      <button type="button"
+        class="btn-outline"
+        data-va-detail="${escapeHTML(row.id)}">
+        Periksa Detail
+      </button>
+    </td>
+  </tr>
+`).join("");
 
     message.textContent = rows.length
       ? `Menampilkan ${rows.length} dari ${verifikasiAbsensiState.total} catatan.`
