@@ -791,6 +791,115 @@ function clearPendaftaranFlyerSelection() {
 // ============================================
 // PENGELOLAAN EVENT POLLING
 // ============================================
+// ============================================
+// KONFIGURASI UPLOAD FLYER POLLING
+// ============================================
+
+const POLLING_FLYER_BUCKET = "flyer-kegiatan";
+
+let currentPollingFlyerUrl = null;
+
+// ============================================
+// UPLOAD FLYER KE SUPABASE STORAGE
+// ============================================
+
+async function uploadPollingFlyer(file, eventCode) {
+  if (!file) return null;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error(
+      "Format flyer harus JPG, PNG, atau WEBP."
+    );
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error(
+      "Ukuran flyer maksimal 5 MB."
+    );
+  }
+
+  const extensions = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  };
+
+  const extension = extensions[file.type];
+
+  const safeCode = String(eventCode)
+    .replace(/[^a-zA-Z0-9_-]/g, "");
+
+  const filePath =
+    `${safeCode}/flyer-${Date.now()}.${extension}`;
+
+  const { data, error } = await supabaseClient
+    .storage
+    .from(POLLING_FLYER_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data: urlData } = supabaseClient
+    .storage
+    .from(POLLING_FLYER_BUCKET)
+    .getPublicUrl(data.path);
+
+  if (!urlData?.publicUrl) {
+    throw new Error(
+      "Gagal mendapatkan URL flyer."
+    );
+  }
+
+  return urlData.publicUrl;
+}
+
+// ============================================
+// PREVIEW FLYER POLLING
+// ============================================
+
+function showPollingFlyerPreview(url) {
+  const preview = document.getElementById(
+    "pollingFlyerPreview"
+  );
+
+  const image = document.getElementById(
+    "pollingFlyerPreviewImage"
+  );
+
+  if (!preview || !image) return;
+
+  if (!url) {
+    image.src = "";
+    preview.hidden = true;
+    return;
+  }
+
+  image.src = url;
+  preview.hidden = false;
+}
+
+function clearPollingFlyerSelection() {
+  const input = document.getElementById(
+    "pollingEventFlyer"
+  );
+
+  if (input) {
+    input.value = "";
+  }
+
+  // Kembali menampilkan flyer lama jika sedang edit.
+  showPollingFlyerPreview(currentPollingFlyerUrl);
+}
 
 function generatePollingCode() {
   const now = new Date();
