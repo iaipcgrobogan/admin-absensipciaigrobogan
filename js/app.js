@@ -5261,6 +5261,7 @@ function renderVerifikasiAbsensiPagination() {
    9. MODAL DETAIL VERIFIKASI
 ===================================================== */
 
+
 function openVerifikasiAbsensiDetail(id) {
   const row = verifikasiAbsensiState.rows.find(
     item => String(item.id) === String(id)
@@ -5274,70 +5275,60 @@ function openVerifikasiAbsensiDetail(id) {
   verifikasiAbsensiState.selected = row;
 
   const canDecide = row.status_verifikasi === "MENUNGGU";
+  const sudahDiproses = ["DITERIMA", "DITOLAK"].includes(
+    row.status_verifikasi
+  );
 
   abElement("vaDetail").innerHTML = `
     <div class="vp-detail-grid">
-
       <div class="vp-detail-item">
         <span>Nomor Pendaftaran</span>
         <strong>${escapeHTML(row.nomor_pendaftaran || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Nama Peserta</span>
         <strong>${escapeHTML(row.nama || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Nomor Anggota</span>
         <strong>${escapeHTML(row.nomor_anggota || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>NIK</span>
         <strong>${escapeHTML(row.nik || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Instansi</span>
         <strong>${escapeHTML(row.instansi || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Event</span>
         <strong>${escapeHTML(row.nama_event || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Tanggal Absensi</span>
         <strong>${abFormatTanggal(row.tanggal_absensi)}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Jam Masuk</span>
         <strong>${escapeHTML(row.jam_masuk || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Status Kehadiran</span>
         <strong>${abStatusKehadiran(row.status_kehadiran)}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Status Verifikasi</span>
         <strong>${abStatusVerifikasi(row.status_verifikasi)}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Keterangan</span>
         <strong>${escapeHTML(row.keterangan || "-")}</strong>
       </div>
-
       <div class="vp-detail-item">
         <span>Catatan Verifikasi</span>
         <strong>${escapeHTML(row.catatan_verifikasi || "-")}</strong>
       </div>
-
     </div>
 
     ${
@@ -5345,21 +5336,14 @@ function openVerifikasiAbsensiDetail(id) {
       ? `
         <div class="vp-decision-box">
           <h3>Keputusan Verifikator</h3>
-
           <label for="vaNote">Catatan Verifikasi</label>
           <textarea id="vaNote" rows="3"
             placeholder="Wajib diisi apabila absensi ditolak"></textarea>
-
           <div class="vp-decision-actions">
-            <button type="button"
-              class="vp-btn-accept"
-              id="vaApprove">
+            <button type="button" class="vp-btn-accept" id="vaApprove">
               ✓ Terima Absensi
             </button>
-
-            <button type="button"
-              class="vp-btn-reject"
-              id="vaReject">
+            <button type="button" class="vp-btn-reject" id="vaReject">
               ✕ Tolak Absensi
             </button>
           </div>
@@ -5369,12 +5353,137 @@ function openVerifikasiAbsensiDetail(id) {
         <div class="vp-decision-box vp-decision-finished">
           <strong>Catatan ini sudah diproses.</strong>
           <p>${escapeHTML(row.catatan_verifikasi || "Tidak ada catatan tambahan.")}</p>
+
+          ${
+            sudahDiproses
+            ? `
+              <button type="button" class="btn-primary" id="vaEditDecision">
+                ✎ Edit Keputusan
+              </button>
+
+              <div id="vaEditDecisionForm" hidden>
+                <h3>Edit Keputusan Verifikasi</h3>
+
+                <label for="vaEditStatus">Status Verifikasi</label>
+                <select id="vaEditStatus">
+                  <option value="DITERIMA">Diterima</option>
+                  <option value="DITOLAK">Ditolak</option>
+                </select>
+
+                <label for="vaEditNote">Catatan Verifikasi</label>
+                <textarea id="vaEditNote" rows="3"
+                  placeholder="Wajib diisi apabila status ditolak"></textarea>
+
+                <div class="vp-decision-actions">
+                  <button type="button" class="vp-btn-accept" id="vaSaveEdit">
+                    Simpan Perubahan
+                  </button>
+                  <button type="button" class="btn-outline" id="vaCancelEdit">
+                    Batal
+                  </button>
+                </div>
+              </div>
+            `
+            : ""
+          }
         </div>
       `
     }
   `;
 
+  // Tombol edit hanya tersedia untuk status DITERIMA atau DITOLAK
+  const editButton = abElement("vaEditDecision");
+
+  if (editButton) {
+    editButton.addEventListener("click", () => {
+      const form = abElement("vaEditDecisionForm");
+
+      form.hidden = false;
+      editButton.hidden = true;
+
+      abElement("vaEditStatus").value = row.status_verifikasi;
+      abElement("vaEditNote").value = row.catatan_verifikasi || "";
+    });
+  }
+
+  const cancelButton = abElement("vaCancelEdit");
+
+  if (cancelButton) {
+    cancelButton.addEventListener("click", () => {
+      abElement("vaEditDecisionForm").hidden = true;
+      abElement("vaEditDecision").hidden = false;
+    });
+  }
+
+  const saveButton = abElement("vaSaveEdit");
+
+  if (saveButton) {
+    saveButton.addEventListener("click", simpanKoreksiVerifikasiAbsensi);
+  }
+
   abElement("vaModal").hidden = false;
+}
+
+
+// =====================================================
+// SIMPAN KOREKSI KEPUTUSAN VERIFIKASI
+// =====================================================
+
+async function simpanKoreksiVerifikasiAbsensi() {
+  const row = verifikasiAbsensiState.selected;
+  if (!row) return;
+
+  const status = abElement("vaEditStatus").value;
+  const catatan = abElement("vaEditNote").value.trim();
+
+  if (status === "DITOLAK" && !catatan) {
+    alert("Catatan wajib diisi apabila absensi ditolak.");
+    abElement("vaEditNote").focus();
+    return;
+  }
+
+  const konfirmasi = confirm(
+    `Ubah keputusan verifikasi menjadi ${status === "DITERIMA" ? "DITERIMA" : "DITOLAK"}?`
+  );
+
+  if (!konfirmasi) return;
+
+  const button = abElement("vaSaveEdit");
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_koreksi_verifikasi_absensi",
+      {
+        p_id: row.id,
+        p_status_verifikasi: status,
+        p_catatan: catatan || null
+      }
+    );
+
+    if (error) throw error;
+
+    const result = abGetResult(data);
+
+    if (!result?.success) {
+      throw new Error(
+        result?.message || "Koreksi keputusan gagal disimpan."
+      );
+    }
+
+    alert(result.message || "Koreksi berhasil disimpan.");
+
+    closeVerifikasiAbsensiDetail();
+    await loadVerifikasiAbsensi();
+
+  } catch (error) {
+    console.error("Koreksi verifikasi absensi:", error);
+    alert("Gagal menyimpan koreksi: " + error.message);
+
+    button.disabled = false;
+    button.textContent = "Simpan Perubahan";
+  }
 }
 
 function closeVerifikasiAbsensiDetail() {
