@@ -4641,42 +4641,31 @@ async function loadAbsensiManagementEvents() {
   }
 }
 
-
-// Simpan event baru atau perubahan event
+// Simpan event absensi dan otomatis sinkronkan peserta diterima
 async function saveAbsensiEvent(event) {
   event.preventDefault();
 
   const button = abElement("aeSaveButton");
+  const isEdit = Boolean(abElement("aeRowId").value);
 
   button.disabled = true;
   button.textContent = "Menyimpan...";
 
   try {
-    const id =
-      abElement("aeRowId").value || null;
+    const id = abElement("aeRowId").value || null;
 
     const kode =
       abElement("aeCode").value.trim() ||
       generateAbsensiEventCode();
 
-    const judul =
-      abElement("aeTitle").value.trim();
-
+    const judul = abElement("aeTitle").value.trim();
     const pendaftaranEventId =
       abElement("aeRegistrationEvent").value;
 
-    const tanggalMulai =
-      abElement("aeStart").value;
-
-    const tanggalSelesai =
-      abElement("aeEnd").value;
-
-    const batasInput =
-      abElement("aeDeadline").value;
-
-    const status =
-      abElement("aeStatus").value;
-
+    const tanggalMulai = abElement("aeStart").value;
+    const tanggalSelesai = abElement("aeEnd").value;
+    const batasInput = abElement("aeDeadline").value;
+    const status = abElement("aeStatus").value;
     const deskripsi =
       abElement("aeDescription").value.trim() || null;
 
@@ -4713,37 +4702,83 @@ async function saveAbsensiEvent(event) {
       updated_at: new Date().toISOString()
     };
 
-    let result;
+    // LANGKAH 1: Simpan event dan ambil ID event absensi
+    let savedEvent;
 
     if (id) {
-      result = await supabaseClient
+      const { data, error } = await supabaseClient
         .from("absensi_events")
         .update(payload)
-        .eq("id", id);
+        .eq("id", id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+      savedEvent = data;
+
     } else {
-      result = await supabaseClient
+      const { data, error } = await supabaseClient
         .from("absensi_events")
-        .insert(payload);
+        .insert(payload)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+      savedEvent = data;
     }
 
-    if (result.error) throw result.error;
+    if (!savedEvent?.id) {
+      throw new Error(
+        "Event tersimpan tetapi ID event tidak berhasil diperoleh."
+      );
+    }
 
+    // LANGKAH 2: Otomatis sinkronkan peserta dari event pendaftaran
+    button.textContent = "Menyinkronkan Peserta...";
+
+    const { data: syncData, error: syncError } =
+      await supabaseClient.rpc(
+        "rpc_sinkron_peserta_absensi",
+        {
+          p_absensi_event_id: savedEvent.id
+        }
+      );
+
+    if (syncError) throw syncError;
+
+    const syncResult = Array.isArray(syncData)
+      ? syncData[0]
+      : syncData;
+
+    if (syncResult?.success === false) {
+      throw new Error(
+        syncResult.message || "Sinkronisasi peserta gagal."
+      );
+    }
+
+    // LANGKAH 3: Perbarui tampilan event
     resetAbsensiEventForm();
-
-    showAbsensiEventMessage(
-      id
-        ? "Event absensi berhasil diperbarui."
-        : "Event absensi berhasil dibuat.",
-      true
-    );
 
     await loadAbsensiManagementEvents();
 
-  } catch (error) {
-    console.error("Simpan event absensi:", error);
+    // LANGKAH 4: Perbarui daftar peserta absensi
+    await loadDaftarAbsensi();
 
     showAbsensiEventMessage(
-      error.message || "Gagal menyimpan event absensi."
+      isEdit
+        ? "Event berhasil diperbarui dan sinkronisasi peserta dijalankan."
+        : "Event berhasil dibuat dan peserta dari pendaftaran berhasil disinkronkan.",
+      true
+    );
+
+    console.log("Hasil sinkronisasi peserta:", syncData);
+
+  } catch (error) {
+    console.error("Simpan dan sinkronisasi event:", error);
+
+    showAbsensiEventMessage(
+      error.message ||
+      "Gagal menyimpan event atau menyinkronkan peserta."
     );
 
   } finally {
