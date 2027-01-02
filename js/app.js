@@ -3243,13 +3243,32 @@ function renderVerifikasiPendaftaran(rows) {
         <td>${vpLabelStatus(status)}</td>
 
         <td>
+  <div class="vp-action-group">
+
+    <button
+      type="button"
+      class="vp-detail-btn"
+      data-vp-detail="${index}">
+      Periksa Detail
+    </button>
+
+    ${
+      ["DITERIMA", "DITOLAK"].includes(
+        String(status || "").toUpperCase()
+      )
+        ? `
           <button
             type="button"
-            class="vp-detail-btn"
-            data-vp-detail="${index}">
-            Periksa Detail
+            class="vp-edit-btn"
+            data-vp-edit="${index}">
+            ✎ Edit
           </button>
-        </td>
+        `
+        : ""
+    }
+
+  </div>
+</td>
       </tr>
     `;
 
@@ -3793,7 +3812,177 @@ async function vpProsesKeputusan(keputusan) {
     loading.remove();
   }
 }
+// ============================================
+// FORM KOREKSI KEPUTUSAN VERIFIKASI
+// ============================================
 
+function vpMulaiKoreksi() {
+
+  const content = vpElement("vpDetailContent");
+  const panel = content.querySelector(".vp-decision-box");
+
+  if (!panel) {
+    alert("Panel keputusan tidak ditemukan.");
+    return;
+  }
+
+  const statusSaatIni = String(
+    panel.querySelector("strong")?.textContent || ""
+  ).toUpperCase();
+
+  if (!["DITERIMA", "DITOLAK"].includes(statusSaatIni)) {
+    alert("Koreksi hanya tersedia setelah verifikasi.");
+    return;
+  }
+
+  panel.innerHTML = `
+    <div class="vp-decision-heading">
+      <h3>Koreksi Keputusan Verifikasi</h3>
+      <p>
+        Periksa kembali keputusan sebelumnya sebelum menyimpan koreksi.
+      </p>
+    </div>
+
+    <div class="vp-decision-note">
+
+      <label for="vpKoreksiKeputusan">
+        Keputusan Baru
+      </label>
+
+      <select id="vpKoreksiKeputusan">
+        <option value="SETUJUI"
+          ${statusSaatIni === "DITERIMA" ? "selected" : ""}>
+          DITERIMA
+        </option>
+
+        <option value="TOLAK"
+          ${statusSaatIni === "DITOLAK" ? "selected" : ""}>
+          DITOLAK
+        </option>
+      </select>
+
+      <label for="vpAlasanKoreksi" style="margin-top:15px">
+        Alasan Koreksi
+      </label>
+
+      <textarea
+        id="vpAlasanKoreksi"
+        rows="4"
+        placeholder="Tuliskan alasan perubahan keputusan..."
+      ></textarea>
+
+      <small>
+        Alasan koreksi wajib diisi dan akan disimpan dalam riwayat.
+      </small>
+
+    </div>
+
+    <div class="vp-decision-actions">
+
+      <button
+        type="button"
+        class="vp-btn-accept"
+        id="vpSimpanKoreksi">
+        Simpan Koreksi
+      </button>
+
+      <button
+        type="button"
+        class="vp-btn-reject"
+        id="vpBatalKoreksi">
+        Batal
+      </button>
+
+    </div>
+  `;
+
+  vpElement("vpSimpanKoreksi").addEventListener(
+    "click",
+    vpSimpanKoreksi
+  );
+
+  vpElement("vpBatalKoreksi").addEventListener(
+    "click",
+    () => vpBukaDetail(
+      vpCurrentRows.findIndex(row =>
+        String(row.id || row.pendaftaran_id || "") ===
+        String(vpCurrentDetailId)
+      )
+    )
+  );
+}
+
+
+// ============================================
+// SIMPAN KOREKSI KE SUPABASE
+// ============================================
+
+async function vpSimpanKoreksi() {
+
+  const keputusan = vpElement(
+    "vpKoreksiKeputusan"
+  ).value;
+
+  const alasan = vpElement(
+    "vpAlasanKoreksi"
+  ).value.trim();
+
+  if (!alasan) {
+    alert("Alasan koreksi wajib diisi.");
+    return;
+  }
+
+  if (!confirm(
+    "Apakah Anda yakin ingin mengubah keputusan verifikasi ini?"
+  )) {
+    return;
+  }
+
+  const tombol = vpElement("vpSimpanKoreksi");
+  tombol.disabled = true;
+  tombol.textContent = "Menyimpan...";
+
+  try {
+
+    const { data, error } = await supabaseClient.rpc(
+      "rpc_koreksi_verifikasi",
+      {
+        p_id: vpCurrentDetailId,
+        p_keputusan: keputusan,
+        p_alasan_koreksi: alasan
+      }
+    );
+
+    if (error) throw error;
+
+    const result = Array.isArray(data) ? data[0] : data;
+
+    if (!result || result.success !== true) {
+      throw new Error(
+        result?.message || "Koreksi gagal disimpan."
+      );
+    }
+
+    alert(result.message || "Koreksi berhasil disimpan.");
+
+    vpTutupDetail();
+
+    await loadVerifikasiPendaftaran();
+
+  } catch (error) {
+
+    console.error("Gagal menyimpan koreksi:", error);
+
+    alert(
+      "Gagal menyimpan koreksi:\n" +
+      (error.message || "Terjadi kesalahan.")
+    );
+
+    tombol.disabled = false;
+    tombol.textContent = "Simpan Koreksi";
+
+  }
+}
 
 /* Event tombol keputusan di dalam modal */
 
@@ -3819,6 +4008,20 @@ vpElement("vpDetailContent").addEventListener(
 
 vpElement("vpTableBody").addEventListener("click", event => {
 
+  const editButton = event.target.closest("[data-vp-edit]");
+
+if (editButton) {
+  const index = Number(editButton.dataset.vpEdit);
+
+  vpBukaDetail(index);
+
+  // Form koreksi dibuka setelah detail selesai dimuat.
+  setTimeout(() => {
+    vpMulaiKoreksi();
+  }, 500);
+
+  return;
+}
   const button = event.target.closest("[data-vp-detail]");
 
   if (!button) return;
